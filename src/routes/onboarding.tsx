@@ -41,11 +41,11 @@ function Opt({ on, onClick, children }: { on: boolean; onClick: () => void; chil
 }
 
 function Onboarding() {
-  const { userId } = Route.useRouteContext();
   const nav = useNavigate();
   const complete = useServerFn(completeOnboarding);
   const qc = useQueryClient();
   const [diagnosticId, setDiagnosticId] = useState<string | null>(null);
+  const [diagnosticResult, setDiagnosticResult] = useState<{ score: number; correct: number; difficulty: number } | null>(null);
   const [step, setStep] = useState(0);
   const [grade, setGrade] = useState("");
   const [exams, setExams] = useState<Exam[]>([]);
@@ -104,7 +104,7 @@ function Onboarding() {
               </div>
             );
           })}
-          {step === 2 && (diagnosticId ? <p className="font-semibold text-primary-strong">Diagnostika pabeigta un sākuma grūtība saglabāta.</p> : <DiagnosticTest key={`${grade}-${JSON.stringify(exams)}`} grade={grade} exams={exams} onComplete={setDiagnosticId} />)}
+          {step === 2 && (diagnosticId && diagnosticResult ? <div className="space-y-3"><h2 className="text-xl font-bold">Diagnostika pabeigta!</h2><p>{diagnosticResult.correct} no 10 pareizi · {diagnosticResult.score}%</p><p className="font-semibold text-primary-strong">Tava sākuma grūtība: {diagnosticResult.difficulty} no 3</p></div> : <DiagnosticTest key={`${grade}-${JSON.stringify(exams)}`} grade={grade} exams={exams} onComplete={(id, result) => { setDiagnosticId(id); setDiagnosticResult(result); }} />)}
           {step === 3 && nextExamYears().map((y) => <Opt key={y} on={year === y} onClick={() => setYear(y)}>{y}. gads</Opt>)}
           {step === 4 && baselines.map((b) => <Opt key={b.v} on={baseline === b.v} onClick={() => setBaseline(b.v)}>{b.l}</Opt>)}
           {step === 5 && goals.map((g) => <Opt key={g.v} on={goal === g.v} onClick={() => setGoal(g.v)}>{g.l}</Opt>)}

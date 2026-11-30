@@ -6,7 +6,7 @@ import type { Exam } from '@/lib/profile';
 import { strings } from '@/lib/learning';
 import { Button } from '@/components/ui/button';
 
-export function DiagnosticTest({ grade, exams, onComplete }: { grade: string; exams: Exam[]; onComplete: (runId: string) => void }) {
+export function DiagnosticTest({ grade, exams, onComplete }: { grade: string; exams: Exam[]; onComplete: (runId: string, result: { score: number; correct: number; difficulty: number }) => void }) {
   const [subject, setSubject] = useState(exams[0]?.subject ?? '');
   const [run, setRun] = useState<Awaited<ReturnType<typeof startDiagnostic>> | null>(null);
   const [index, setIndex] = useState(0);
@@ -17,7 +17,7 @@ export function DiagnosticTest({ grade, exams, onComplete }: { grade: string; ex
   const finish = useMutation({ mutationFn: () => {
     if (!run) throw new Error('Sāc diagnostikas testu.');
     return finishFn({ data: { runId: run.id, answers } });
-  }, onSuccess: () => { if (run) onComplete(run.id); } });
+  }, onSuccess: result => { if (run) onComplete(run.id, result); } });
   const question = run?.questions[index];
   if (finish.data) return <div className="space-y-3 py-4"><h2 className="text-xl font-bold">Diagnostika pabeigta!</h2><p>{finish.data.correct} no 10 pareizi · {finish.data.score}%</p><p className="font-semibold text-primary-strong">Tava sākuma grūtība: {finish.data.difficulty} no 3</p></div>;
   return <div className="space-y-4">
