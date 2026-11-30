@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { LearningBoundary, SignInToStudy } from "@/components/LearningBoundary";
 import { supabase } from "@/integrations/supabase/client";
 import { loadProfile, type Exam } from "@/lib/profile";
-import { catalogFor } from "@/lib/exam-catalog";
+
 import { strings } from "@/lib/learning";
 import { explainTask } from "@/lib/learning.functions";
 import { getSimulatorTasks, submitSimulator } from "@/lib/simulator.functions";
@@ -38,7 +38,7 @@ function Sim() {
   } });
   const loadTasks = useServerFn(getSimulatorTasks);
   const submit = useServerFn(submitSimulator);
-  const exams: Exam[] = profile?.exams?.length ? profile.exams : catalogFor(profile?.grade).subjects.map((s) => ({ subject: s, level: catalogFor(profile?.grade).levels[0] ?? "" }));
+  const exams: Exam[] = profile?.exams ?? [];
   const [exam, setExam] = useState<Exam | null>(null);
   const [tasks, setTasks] = useState<SimTask[][] | null>(null);
   const [answers, setAnswers] = useState<Record<string, SimAnswer>>({});
@@ -47,7 +47,7 @@ function Sim() {
   const [part, setPart] = useState(0);
   const [spent, setSpent] = useState([0, 0, 0]);
   const [result, setResult] = useState<Result | null>(null);
-  const start = useMutation({ mutationFn: (subject: string) => loadTasks({ data: { subject } }), onSuccess: (t) => { setTasks(t); setAnswers({}); setLeft(TOTAL); setSpent([0, 0, 0]); setPart(0); setResult(null); document.documentElement.requestFullscreen?.().catch(() => {}); setRunning(true); } });
+  const start = useMutation({ mutationFn: (selected: Exam) => loadTasks({ data: { subject: selected.subject, level: selected.level } }), onSuccess: (t) => { setTasks(t); setAnswers({}); setLeft(TOTAL); setSpent([0, 0, 0]); setPart(0); setResult(null); document.documentElement.requestFullscreen?.().catch(() => {}); setRunning(true); } });
   const finishM = useMutation({ mutationFn: submit, onSuccess: (r) => { setResult(r); document.fullscreenElement && document.exitFullscreen?.().catch(() => {}); } });
 
   useEffect(() => {
@@ -65,7 +65,7 @@ function Sim() {
   if (!profile) return <SignInToStudy />;
   const set = (t: SimTask, patch: Partial<SimAnswer>) => setAnswers((a) => ({ ...a, [t.id]: { taskId: t.id, answer: "", ...a[t.id], ...patch } }));
 
-  if (result) return <Results result={result} exam={exam!} onAgain={() => setResult(null)} />;
+  if (result && exam) return <Results result={result} exam={exam} onAgain={() => setResult(null)} />;
   if (finishM.isPending) return <div className="grid min-h-screen place-items-center"><p className="text-muted-foreground">Vērtē atbildes…</p></div>;
 
   if (!running) {
@@ -75,7 +75,7 @@ function Sim() {
         <div className="card-surface w-full max-w-lg p-8 text-center">
           <Clock className="mx-auto h-10 w-10 text-primary" />
           <h1 className="mt-4 text-2xl font-bold">CE simulators</h1>
-          <p className="mt-2 text-muted-foreground">180 minūtes · 3 daļas pēc grūtības · līdz 10 uzdevumiem katrā. Izvēlies eksāmenu no sava profila.</p>
+          <p className="mt-2 text-muted-foreground">180 minūtes · 3 CE daļas · līdz 10 uzdevumiem katrā. Izvēlies eksāmenu no sava profila.</p>
           <div className="mt-6 grid gap-2 text-left">
             {exams.map((e) => (
               <button key={e.subject} onClick={() => setExam(e)} className={`rounded-xl border p-3 text-sm ${exam?.subject === e.subject ? "border-primary bg-primary-soft" : "bg-card"}`}>
@@ -84,10 +84,10 @@ function Sim() {
             ))}
           </div>
           {empty && <p className="mt-4 text-sm text-accent">Šim priekšmetam vēl nav apstiprinātu uzdevumu.</p>}
-          {(start.error || finishM.error) && <p className="mt-4 text-sm text-destructive">{(start.error ?? finishM.error)!.message}</p>}
+          {(start.error || finishM.error) && <p className="mt-4 text-sm text-destructive">{(start.error ?? finishM.error)?.message}</p>}
           <div className="mt-6 flex justify-center gap-3">
             <Button asChild variant="outline"><Link to="/">Atpakaļ</Link></Button>
-            <Button variant="cta" disabled={!exam || start.isPending} onClick={() => exam && start.mutate(exam.subject)}>{start.isPending ? "Ielādē…" : "Sākt eksāmenu"}</Button>
+            <Button variant="cta" disabled={!exam || start.isPending} onClick={() => exam && start.mutate(exam)}>{start.isPending ? "Ielādē…" : "Sākt eksāmenu"}</Button>
           </div>
         </div>
       </div>

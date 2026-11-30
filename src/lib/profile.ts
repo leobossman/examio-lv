@@ -19,7 +19,7 @@ export const struggles = ["Teorijas un formulu iegaumēšana", "2. daļas atvēr
 export type Exam = { subject: string; level: string; year?: number };
 export type Profile = {
   id: string; display_name: string | null; grade: string | null; exams: Exam[];
-  baseline: string | null; goal: string | null; struggle: string | null; onboarded: boolean;
+  baseline: string | null; goal: string | null; struggle: string | null; onboarded: boolean; starting_difficulty: number | null;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

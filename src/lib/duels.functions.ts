@@ -2,17 +2,18 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { botOpponent, pickRandom, type DuelResult } from './duels';
+import { eligibleTasks } from './task-access';
 
 export const startDuel = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(z.object({ subject: z.string().min(1).max(100) }))
   .handler(async ({ data, context }) => {
-    const { data: rows, error } = await context.supabase.from('tasks').select('id, question, options').eq('status', 'approved').eq('subject', data.subject).eq('type', 'mc').limit(1000);
-    if (error) throw new Error('Neizdevās ielādēt jautājumus.');
-    if ((rows ?? []).length < 5) throw new Error('Šim priekšmetam vēl nav 5 testa jautājumu.');
-    const tasks = pickRandom(rows!, 5);
+    const { tasks: available } = await eligibleTasks(context);
+    const rows = available.filter(t => t.subject === data.subject && (t.type === 'mc' || t.type === 'short'));
+    if (rows.length < 5) throw new Error('Šim priekšmetam un līmenim vēl nav 5 izvēles vai īsās atbildes uzdevumu.');
+    const tasks = pickRandom(rows, 5);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: shadows } = await supabaseAdmin.from('duels').select('user_id, score, seconds').eq('subject', data.subject).eq('status', 'finished').neq('user_id', context.userId).order('finished_at', { ascending: false }).limit(50);
-    const shadow = shadows?.length ? pickRandom(shadows, 1)[0]! : null;
+    const shadow = shadows?.length ? pickRandom(shadows, 1)[0] : null;
     let opp: { kind: 'shadow' | 'bot'; name: string; score: number; seconds: number };
     if (shadow) {
       const { data: p } = await supabaseAdmin.from('profiles').select('display_name').eq('id', shadow.user_id).maybeSingle();
@@ -20,7 +21,7 @@ export const startDuel = createServerFn({ method: 'POST' }).middleware([requireS
     } else opp = { kind: 'bot', name: 'Bots', ...botOpponent() };
     const ins = await supabaseAdmin.from('duels').insert({ user_id: context.userId, subject: data.subject, task_ids: tasks.map(t => t.id), opponent_kind: opp.kind, opponent_name: opp.name, opponent_score: opp.score, opponent_seconds: opp.seconds }).select('id').single();
     if (ins.error) throw new Error('Neizdevās sākt dueli.');
-    return { id: ins.data.id, opponent: { kind: opp.kind, name: opp.name }, questions: tasks.map(t => ({ id: t.id, question: t.question, options: Array.isArray(t.options) ? t.options.filter((o): o is string => typeof o === 'string') : [] })) };
+    return { id: ins.data.id, opponent: { kind: opp.kind, name: opp.name }, questions: tasks.map(t => ({ id: t.id, question: t.question, type: t.type, options: Array.isArray(t.options) ? t.options.filter((o): o is string => typeof o === 'string') : [] })) };
   });
 
 export const finishDuel = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])

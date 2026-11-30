@@ -40,11 +40,12 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 function DuelArena() {
   const { data } = useSuspenseQuery(learningQuery);
   const client = useQueryClient();
-  const subjects = [...new Set((data?.tasks ?? []).filter((t) => t.type === "mc").map((t) => t.subject))].sort();
+  const subjects = [...new Set((data?.tasks ?? []).filter((t) => (t.type === "mc" || t.type === "short")).map((t) => t.subject))].sort();
   const mine = ((data?.profile.exams as { subject?: string }[] | undefined) ?? []).map((e) => e.subject).filter((s): s is string => !!s && subjects.includes(s));
   const [subject, setSubject] = useState(mine[0] ?? subjects[0] ?? "");
   const [duel, setDuel] = useState<Started | null>(null);
   const [qi, setQi] = useState(0);
+  const [shortAnswer, setShortAnswer] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [time, setTime] = useState(DUEL_SECONDS);
   const [result, setResult] = useState<DuelResult | null>(null);
@@ -65,7 +66,7 @@ function DuelArena() {
   const q = duel?.questions[qi];
   const pick = (o: string) => {
     if (!duel || !q) return;
-    const next = { ...answers, [q.id]: o }; setAnswers(next);
+    const next = { ...answers, [q.id]: o }; setAnswers(next); setShortAnswer("");
     if (qi + 1 >= duel.questions.length) submit(next); else setQi(qi + 1);
   };
   const subjectSelect = (
@@ -101,7 +102,7 @@ function DuelArena() {
               <div className="text-sm text-muted-foreground">Jautājums {qi + 1}/{duel.questions.length}</div>
               <h2 className="mt-2 whitespace-pre-line text-xl font-bold">{q.question}</h2>
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                {q.options.map((o) => <button key={o} onClick={() => pick(o)} className="rounded-xl border-2 p-4 text-left font-semibold transition hover:border-primary">{o}</button>)}
+                {q.type === "mc" ? q.options.map((o) => <Button key={o} variant="outline" onClick={() => pick(o)} className="h-auto whitespace-normal p-4 text-left">{o}</Button>) : <form className="col-span-full space-y-3" onSubmit={e => { e.preventDefault(); if (shortAnswer.trim()) pick(shortAnswer); }}><label htmlFor="duel-answer" className="text-sm font-semibold">Tava atbilde</label><input id="duel-answer" autoComplete="off" value={shortAnswer} onChange={e => setShortAnswer(e.target.value)} className="w-full rounded-xl border bg-background p-3" /><Button type="submit" variant="cta" disabled={!shortAnswer.trim()}>Iesniegt atbildi</Button></form>}
               </div>
             </motion.div>}
             {finish.error && <p className="mt-4 text-sm text-destructive">{finish.error.message}</p>}

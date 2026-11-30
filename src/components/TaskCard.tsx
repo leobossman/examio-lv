@@ -20,7 +20,7 @@ export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
   const begin = () => { if (started === null) setStarted(Date.now()); };
   const save = () => mutation.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.max(0, Math.round((Date.now() - (started ?? Date.now())) / 1000))), ...(t.type === "open" ? { selfPoints } : {}) } });
   const ok = result?.correct ?? false;
-  const label = t.type === "mc" ? "1. daļa · Izvēle" : t.type === "short" ? "Īsā atbilde" : `2. daļa · ${t.points} p.`;
+  const label = `${t.exam_part ? `${t.exam_part}. daļa · ` : ""}${t.type === "mc" ? "Izvēle" : t.type === "short" ? "Īsā atbilde" : `${t.points} p.`}`;
   const speak = () => {
     begin();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

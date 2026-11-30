@@ -1,4 +1,4 @@
-export type LearningTask = { id: string; subject: string; grades: string[]; topic: string; type: string; question: string; options: unknown; answer: string; explanation: string; steps: unknown; points: number; difficulty: number };
+export type LearningTask = { id: string; subject: string; grades: string[]; topic: string; type: string; question: string; options: unknown; answer: string; explanation: string; steps: unknown; points: number; difficulty: number; level?: string | null; exam_part?: number | null };
 export type Attempt = { task_id: string; correct: boolean; points_earned: number; time_spent_sec: number; created_at: string };
 export type AttemptResult = { id: string; correct: boolean; pointsEarned: number; xpEarned: number };
 export const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];

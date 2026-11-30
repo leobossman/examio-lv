@@ -1,9 +1,13 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
+import { DiagnosticTest } from "@/components/DiagnosticTest";
+import { completeOnboarding } from "@/lib/profile.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { catalogFor, nextExamYears } from "@/lib/exam-catalog";
-import { baselines, goals, grades, loadProfile, profilesTable, struggles, type Exam } from "@/lib/profile";
+import { baselines, goals, grades, loadProfile, struggles, type Exam } from "@/lib/profile";
 
 export const Route = createFileRoute("/onboarding")({
   ssr: false,
@@ -29,41 +33,47 @@ export const Route = createFileRoute("/onboarding")({
 
 function Opt({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick}
-      className={`w-full rounded-xl border p-4 text-left font-medium transition ${on ? "border-primary bg-primary-soft" : "hover:bg-muted"}`}>
+    <Button variant="outline" type="button" onClick={onClick}
+      className={`h-auto w-full justify-start whitespace-normal rounded-xl border p-4 text-left font-medium transition ${on ? "border-primary bg-primary-soft" : "hover:bg-muted"}`}>
       {children}
-    </button>
+    </Button>
   );
 }
 
 function Onboarding() {
   const { userId } = Route.useRouteContext();
   const nav = useNavigate();
+  const complete = useServerFn(completeOnboarding);
+  const qc = useQueryClient();
+  const [diagnosticId, setDiagnosticId] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [grade, setGrade] = useState("");
   const [exams, setExams] = useState<Exam[]>([]);
   const [year, setYear] = useState<number | null>(null);
   const cat = catalogFor(grade);
-  const pickGrade = (g: string) => { if (g !== grade) setExams([]); setGrade(g); };
+  const pickGrade = (g: string) => { if (g !== grade) { setExams([]); setDiagnosticId(null); } setGrade(g); };
   const [baseline, setBaseline] = useState("");
   const [goal, setGoal] = useState("");
   const [struggle, setStruggle] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const toggle = (s: string) =>
-    setExams((x) => (x.some((e) => e.subject === s) ? x.filter((e) => e.subject !== s) : [...x, { subject: s, level: cat.levels[0] ?? "" }]));
-  const setLevel = (s: string, level: string) => setExams((x) => x.map((e) => (e.subject === s ? { ...e, level } : e)));
+  const toggle = (s: string) => { setDiagnosticId(null); setExams((x) => (x.some((e) => e.subject === s) ? x.filter((e) => e.subject !== s) : [...x, { subject: s, level: cat.levels[0] ?? "" }])); };
+  const setLevel = (s: string, level: string) => { setDiagnosticId(null); setExams((x) => x.map((e) => (e.subject === s ? { ...e, level } : e))); };
 
-  const valid = [!!grade, exams.length > 0, !!year, !!baseline, !!goal, !!struggle][step];
-  const titles = ["Kurā klasē tu mācies?", "Kurus CE eksāmenus tu kārtosi?", "Kurā gadā kārtosi eksāmenus?", "Kādi ir tavi rezultāti šobrīd?", "Kāds ir tavs mērķis (vēlamais rezultāts) eksāmenā?", "Kas tev sagādā vislielākās grūtības?"];
+  const valid = [!!grade, exams.length > 0, !!diagnosticId, !!year, !!baseline, !!goal, !!struggle][step];
+  const titles = ["Kurā klasē tu mācies?", "Kurus CE eksāmenus tu kārtosi?", "Noskaidrosim tavu sākuma līmeni", "Kurā gadā kārtosi eksāmenus?", "Kādi ir tavi rezultāti šobrīd?", "Kāds ir tavs mērķis (vēlamais rezultāts) eksāmenā?", "Kas tev sagādā vislielākās grūtības?"];
 
   async function finish() {
-    setBusy(true);
-    const { error } = await profilesTable().upsert({ id: userId, grade, exams: exams.map((e) => ({ ...e, year })), baseline, goal, struggle, onboarded: true });
-    setBusy(false);
-    if (error) return setErr("Neizdevās saglabāt. Mēģini vēlreiz.");
-    nav({ to: "/" });
+    if (!diagnosticId || !year) return;
+    setBusy(true); setErr(null);
+    try {
+      await complete({ data: { runId: diagnosticId, year, baseline: baseline as "lt40" | "40-60" | "60-80" | "80-100", goal: goal as "pass" | "paid" | "budget" | "excellence", struggle } });
+      await qc.invalidateQueries({ queryKey: ["learning"] });
+      nav({ to: "/" });
+    } catch (e) { setErr(e instanceof Error ? e.message : "Neizdevās saglabāt. Mēģini vēlreiz."); }
+    finally { setBusy(false); }
+
   }
 
   return (
@@ -86,18 +96,19 @@ function Onboarding() {
                 {sel && cat.levels.length > 1 && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {cat.levels.map((l) => (
-                      <button key={l} type="button" onClick={() => setLevel(s, l)}
-                        className={`rounded-full px-3 py-1 text-xs font-medium ${sel.level === l ? "bg-primary text-primary-foreground" : "bg-card"}`}>{l}</button>
+                      <Button key={l} variant="outline" type="button" onClick={() => setLevel(s, l)}
+                        className={`h-auto rounded-full px-3 py-1 text-xs font-medium ${sel.level === l ? "bg-primary text-primary-foreground" : "bg-card"}`}>{l}</Button>
                     ))}
                   </div>
                 )}
               </div>
             );
           })}
-          {step === 2 && nextExamYears().map((y) => <Opt key={y} on={year === y} onClick={() => setYear(y)}>{y}. gads</Opt>)}
-          {step === 3 && baselines.map((b) => <Opt key={b.v} on={baseline === b.v} onClick={() => setBaseline(b.v)}>{b.l}</Opt>)}
-          {step === 4 && goals.map((g) => <Opt key={g.v} on={goal === g.v} onClick={() => setGoal(g.v)}>{g.l}</Opt>)}
-          {step === 5 && struggles.map((s) => <Opt key={s} on={struggle === s} onClick={() => setStruggle(s)}>{s}</Opt>)}
+          {step === 2 && (diagnosticId ? <p className="font-semibold text-primary-strong">Diagnostika pabeigta un sākuma grūtība saglabāta.</p> : <DiagnosticTest key={`${grade}-${JSON.stringify(exams)}`} grade={grade} exams={exams} onComplete={setDiagnosticId} />)}
+          {step === 3 && nextExamYears().map((y) => <Opt key={y} on={year === y} onClick={() => setYear(y)}>{y}. gads</Opt>)}
+          {step === 4 && baselines.map((b) => <Opt key={b.v} on={baseline === b.v} onClick={() => setBaseline(b.v)}>{b.l}</Opt>)}
+          {step === 5 && goals.map((g) => <Opt key={g.v} on={goal === g.v} onClick={() => setGoal(g.v)}>{g.l}</Opt>)}
+          {step === 6 && struggles.map((s) => <Opt key={s} on={struggle === s} onClick={() => setStruggle(s)}>{s}</Opt>)}
         </div>
         {err && <p className="mt-3 text-sm text-destructive">{err}</p>}
         <div className="mt-6 flex justify-between">

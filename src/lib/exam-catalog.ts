@@ -1,6 +1,14 @@
 /** Central exam catalog — edit grades, subjects and levels here only. */
 export const GRADES = ["9. klase", "10. klase", "11. klase", "12. klase", "Absolvents"] as const;
 export type Grade = (typeof GRADES)[number];
+export const TASK_LEVELS = ["9. klase", "Vispārīgais", "Optimālais", "Augstākais"] as const;
+export type TaskLevel = (typeof TASK_LEVELS)[number];
+/** Study-only and primary-school labels map to stored task levels. */
+export function taskLevelFor(grade: string, level: string): string {
+  if (grade === "9. klase") return TASK_LEVELS[0];
+  if (grade === "10. klase") return TASK_LEVELS[1];
+  return level;
+}
 
 const CE_SUBJECTS = [
   "Matemātika", "Latviešu valoda", "Angļu valoda", "Fizika", "Ķīmija", "Bioloģija",

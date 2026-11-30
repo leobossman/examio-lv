@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { GRADES, catalogFor } from "@/lib/exam-catalog";
+import { catalogFor } from "@/lib/exam-catalog";
 import { saveAttempt, explainTask } from "@/lib/learning.functions";
 import { strings, type LearningTask, type AttemptResult } from "@/lib/learning";
 import { learningQuery } from "@/lib/learning-query";
@@ -13,6 +13,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { flashcards } from "@/lib/data";
 import { FocusTimer } from "@/components/HeaderTools";
+import { examSelections } from "@/lib/task-scope";
 
 export const Route = createFileRoute("/macibas")({
   head: () => ({
@@ -70,7 +71,7 @@ function Ring({ pct }: { pct: number }) {
 
 function Study() {
   const { data: learning } = useSuspenseQuery(learningQuery);
-  const [grade, setGrade] = useState<string>(learning?.profile?.grade ?? "12. klase");
+  const grade = learning?.profile?.grade ?? "";
   const [subject, setSubject] = useState<string | null>(null);
   const [session, setSession] = useState<{ topic: string; tasks: LearningTask[] } | null>(null);
   if (!learning) return <AppShell><SignInToStudy /></AppShell>;
@@ -79,7 +80,7 @@ function Study() {
   const solved = new Set(learning.attempts.filter((a) => a.correct).map((a) => a.task_id));
   const pct = (list: LearningTask[]) => list.length ? Math.round(list.filter((t) => solved.has(t.id)).length / list.length * 100) : 0;
   const start = (topic: string) => {
-    const pool = tasks.filter((t) => t.subject === subject && t.topic === topic);
+    const pool = tasks.filter((t) => t.subject === subject && t.topic === topic).sort((a, b) => Math.abs(a.difficulty - (learning.profile.starting_difficulty ?? 1)) - Math.abs(b.difficulty - (learning.profile.starting_difficulty ?? 1)));
     const open = pool.filter((t) => !solved.has(t.id));
     setSession({ topic, tasks: (open.length ? open : pool).slice(0, 10) });
   };
@@ -93,10 +94,6 @@ function Study() {
           {subject ? <button onClick={() => setSubject(null)} className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-primary-strong"><ChevronLeft className="h-4 w-4" /> Visi priekšmeti</button> : null}
           <h1 className="text-2xl font-bold md:text-3xl">{subject ?? "Mācības"}</h1>
           <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-            <select aria-label="Klase" value={grade} onChange={(e) => { setGrade(e.target.value); setSubject(null); }}
-              className="rounded-full border bg-card px-3 py-1.5 text-xs font-semibold text-foreground">
-              {GRADES.map((g) => <option key={g}>{g}</option>)}
-            </select>
             <span>{cat.label}</span>
           </div>
         </div>
@@ -104,7 +101,7 @@ function Study() {
       </div>
       {subject ? <SubjectView subject={subject} tasks={tasks.filter((t) => t.subject === subject)} pct={pct} onStart={start} />
         : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cat.subjects.map((s) => {
+          {cat.subjects.filter(s => examSelections(learning.profile.exams).some(e => e.subject === s)).map((s) => {
             const list = tasks.filter((t) => t.subject === s);
             const Icon = ICONS[s] ?? BookOpen;
             const topics = new Set(list.map((t) => t.topic)).size;
@@ -200,7 +197,7 @@ function SessionTask({ t, subject, onNext }: { t: LearningTask; subject: string;
   const save = useMutation({ mutationFn: submit, onSuccess: (r) => { setResult(r); client.invalidateQueries({ queryKey: ["learning"] }); } });
   const explain = useMutation({ mutationFn: useServerFn(explainTask) });
   const send = () => save.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.round((Date.now() - started) / 1000)), ...(t.type === "open" ? { selfPoints } : {}) } });
-  const label = t.type === "mc" ? "1. daļa · Izvēle" : t.type === "short" ? "Īsā atbilde" : `2. daļa · ${t.points} p.`;
+  const label = `${t.exam_part ? `${t.exam_part}. daļa · ` : ""}${t.type === "mc" ? "Izvēle" : t.type === "short" ? "Īsā atbilde" : `${t.points} p.`}`;
   const ok = result?.correct;
   return (
     <>

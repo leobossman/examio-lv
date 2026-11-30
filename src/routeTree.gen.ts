@@ -17,6 +17,7 @@ import { Route as MacibasRouteImport } from './routes/macibas'
 import { Route as MansPlansRouteImport } from './routes/mans-plans'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PieslegtiesRouteImport } from './routes/pieslegties'
+import { Route as ProfilsRouteImport } from './routes/profils'
 import { Route as RegistretiesRouteImport } from './routes/registreties'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SimulatorsRouteImport } from './routes/simulators'
@@ -63,6 +64,11 @@ const PieslegtiesRoute = PieslegtiesRouteImport.update({
   path: '/pieslegties',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfilsRoute = ProfilsRouteImport.update({
+  id: '/profils',
+  path: '/profils',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegistretiesRoute = RegistretiesRouteImport.update({
   id: '/registreties',
   path: '/registreties',
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/mans-plans': typeof MansPlansRoute
   '/onboarding': typeof OnboardingRoute
   '/pieslegties': typeof PieslegtiesRoute
+  '/profils': typeof ProfilsRoute
   '/registreties': typeof RegistretiesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulators': typeof SimulatorsRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByTo {
   '/mans-plans': typeof MansPlansRoute
   '/onboarding': typeof OnboardingRoute
   '/pieslegties': typeof PieslegtiesRoute
+  '/profils': typeof ProfilsRoute
   '/registreties': typeof RegistretiesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulators': typeof SimulatorsRoute
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   '/mans-plans': typeof MansPlansRoute
   '/onboarding': typeof OnboardingRoute
   '/pieslegties': typeof PieslegtiesRoute
+  '/profils': typeof ProfilsRoute
   '/registreties': typeof RegistretiesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/simulators': typeof SimulatorsRoute
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
     | '/mans-plans'
     | '/onboarding'
     | '/pieslegties'
+    | '/profils'
     | '/registreties'
     | '/reset-password'
     | '/simulators'
@@ -161,6 +171,7 @@ export interface FileRouteTypes {
     | '/mans-plans'
     | '/onboarding'
     | '/pieslegties'
+    | '/profils'
     | '/registreties'
     | '/reset-password'
     | '/simulators'
@@ -176,6 +187,7 @@ export interface FileRouteTypes {
     | '/mans-plans'
     | '/onboarding'
     | '/pieslegties'
+    | '/profils'
     | '/registreties'
     | '/reset-password'
     | '/simulators'
@@ -192,6 +204,7 @@ export interface RootRouteChildren {
   MansPlansRoute: typeof MansPlansRoute
   OnboardingRoute: typeof OnboardingRoute
   PieslegtiesRoute: typeof PieslegtiesRoute
+  ProfilsRoute: typeof ProfilsRoute
   RegistretiesRoute: typeof RegistretiesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SimulatorsRoute: typeof SimulatorsRoute
@@ -257,6 +270,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PieslegtiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profils': {
+      id: '/profils'
+      path: '/profils'
+      fullPath: '/profils'
+      preLoaderRoute: typeof ProfilsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/registreties': {
       id: '/registreties'
       path: '/registreties'
@@ -304,6 +324,7 @@ const rootRouteChildren: RootRouteChildren = {
   MansPlansRoute: MansPlansRoute,
   OnboardingRoute: OnboardingRoute,
   PieslegtiesRoute: PieslegtiesRoute,
+  ProfilsRoute: ProfilsRoute,
   RegistretiesRoute: RegistretiesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SimulatorsRoute: SimulatorsRoute,

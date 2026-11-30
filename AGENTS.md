@@ -33,3 +33,6 @@ use the editor.
 - Existing public learning surfaces load private data only inside client-only suspense queries; signed-out queries return no private data, avoiding SSR bearer-token failures while retaining existing URLs and auth flows.
 - Task drafts: admin access is checked server-side via user_roles + has_role (RLS on tasks); students only see status='approved' tasks — never gate admin by client checks.
 - Duels: server creates the duel row (questions + opponent fixed at start) and grades via service-only finish_duel; XP = public.compute_xp (10 per solved task + duel xp_awarded) so every XP write goes through it.
+- Task selection and answer/explanation endpoints share eligibleTasks plus database profile-scope guards; both grade and selected exam level must match to prevent alternate-path access.
+- Simulator parts use exam_part rather than difficulty; starting_difficulty only prioritizes initial study tasks so CE structure stays independent of difficulty.
+- Onboarding diagnostics persist ten server-selected mc/short task IDs in owner-readable diagnostic_runs and grade them server-side before completing onboarding; this prevents client-supplied scores.

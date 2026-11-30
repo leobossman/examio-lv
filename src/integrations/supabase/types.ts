@@ -52,6 +52,45 @@ export type Database = {
           },
         ]
       }
+      diagnostic_runs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          grade: string
+          id: string
+          level: string
+          score: number | null
+          subject: string
+          task_ids: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          grade: string
+          id?: string
+          level: string
+          score?: number | null
+          subject: string
+          task_ids: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          grade?: string
+          id?: string
+          level?: string
+          score?: number | null
+          subject?: string
+          task_ids?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       duels: {
         Row: {
           created_at: string
@@ -119,6 +158,7 @@ export type Database = {
           grade: string | null
           id: string
           onboarded: boolean
+          starting_difficulty: number | null
           streak: number
           struggle: string | null
           updated_at: string
@@ -133,6 +173,7 @@ export type Database = {
           grade?: string | null
           id: string
           onboarded?: boolean
+          starting_difficulty?: number | null
           streak?: number
           struggle?: string | null
           updated_at?: string
@@ -147,6 +188,7 @@ export type Database = {
           grade?: string | null
           id?: string
           onboarded?: boolean
+          starting_difficulty?: number | null
           streak?: number
           struggle?: string | null
           updated_at?: string
@@ -195,9 +237,11 @@ export type Database = {
           answer: string
           created_at: string
           difficulty: number
+          exam_part: number | null
           explanation: string
           grades: string[]
           id: string
+          level: string | null
           options: Json
           points: number
           question: string
@@ -213,9 +257,11 @@ export type Database = {
           answer?: string
           created_at?: string
           difficulty?: number
+          exam_part?: number | null
           explanation?: string
           grades: string[]
           id: string
+          level?: string | null
           options?: Json
           points?: number
           question: string
@@ -231,9 +277,11 @@ export type Database = {
           answer?: string
           created_at?: string
           difficulty?: number
+          exam_part?: number | null
           explanation?: string
           grades?: string[]
           id?: string
+          level?: string | null
           options?: Json
           points?: number
           question?: string
@@ -318,6 +366,15 @@ export type Database = {
           p_time_spent_sec: number
         }
         Returns: Json
+      }
+      task_matches_profile: {
+        Args: {
+          p_grades: string[]
+          p_level: string
+          p_subject: string
+          p_user: string
+        }
+        Returns: boolean
       }
     }
     Enums: {

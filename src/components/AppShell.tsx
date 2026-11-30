@@ -50,6 +50,7 @@ function ProfileMenu({ trigger, side = "bottom" }: { trigger: ReactNode; side?: 
           <div className="text-xs font-normal text-muted-foreground">🔥 {data?.profile.streak ?? 0} dienas · {data?.profile.xp ?? 0} XP</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild><Link to="/profils"><User /> Profila iestatījumi</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to="/mans-plans"><Target /> Mans plāns</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to="/macibas"><Timer /> Fokusa taimeris</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to="/vecakiem"><Users /> Vecākiem</Link></DropdownMenuItem>
@@ -61,18 +62,6 @@ function ProfileMenu({ trigger, side = "bottom" }: { trigger: ReactNode; side?: 
         <DropdownMenuItem onSelect={signOut} className="text-destructive focus:text-destructive"><LogOut /> Iziet</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function GradeChip() {
-  const { data } = useQuery({ ...learningQuery, enabled: false });
-  const grade = data?.profile.grade;
-  if (!grade) return null;
-  return (
-    <Link to="/macibas" title="Tava klase no profila"
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold transition hover:border-primary">
-      {grade} <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-    </Link>
   );
 }
 
@@ -109,7 +98,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary font-display font-bold text-primary-foreground">E</span>
               <span className="font-display text-lg font-bold">Examio</span>
             </Link>
-            <GradeChip />
           </div>
           <nav className="mx-auto hidden gap-1 md:flex">
             {nav.map((n) => (
