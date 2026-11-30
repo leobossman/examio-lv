@@ -52,6 +52,63 @@ export type Database = {
           },
         ]
       }
+      duels: {
+        Row: {
+          created_at: string
+          finished_at: string | null
+          id: string
+          mistakes: Json
+          opponent_kind: string
+          opponent_name: string
+          opponent_score: number
+          opponent_seconds: number
+          outcome: string | null
+          score: number | null
+          seconds: number | null
+          status: string
+          subject: string
+          task_ids: string[]
+          user_id: string
+          xp_awarded: number
+        }
+        Insert: {
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          mistakes?: Json
+          opponent_kind: string
+          opponent_name: string
+          opponent_score: number
+          opponent_seconds: number
+          outcome?: string | null
+          score?: number | null
+          seconds?: number | null
+          status?: string
+          subject: string
+          task_ids: string[]
+          user_id: string
+          xp_awarded?: number
+        }
+        Update: {
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          mistakes?: Json
+          opponent_kind?: string
+          opponent_name?: string
+          opponent_score?: number
+          opponent_seconds?: number
+          outcome?: string | null
+          score?: number | null
+          seconds?: number | null
+          status?: string
+          subject?: string
+          task_ids?: string[]
+          user_id?: string
+          xp_awarded?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           baseline: string | null
@@ -213,6 +270,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      compute_xp: { Args: { p_user: string }; Returns: number }
+      finish_duel: {
+        Args: { p_answers: Json; p_duel_id: string; p_user_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
