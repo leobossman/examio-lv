@@ -27,4 +27,6 @@ describe('CE part and short answers', () => {
     expect(parts.map(p => p.map(t => t.id))).toEqual([[], [], ['a']]);
   });
   it('uses the same decimal normalization for short answer grading', () => expect(normAnswer(' 2,5 ')).toBe(normAnswer('2.5')));
+  it('removes every space between digits before grading', () => expect(normAnswer('1 000 250')).toBe(normAnswer('1000250')));
+  it('treats Unicode minus as a regular minus before grading', () => expect(normAnswer('−2,5')).toBe(normAnswer('-2.5')));
 });
