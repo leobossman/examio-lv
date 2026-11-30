@@ -6,6 +6,7 @@ import { Trophy, ArrowRight, Flame, Star, CalendarClock, ChevronDown } from "luc
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { ExamCountdown } from "@/components/ExamCountdown";
+import { getLastSimulator } from "@/lib/simulator.functions";
 import { summarize } from "@/lib/learning";
 import { learningQuery } from "@/lib/learning-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -38,6 +39,7 @@ function Dashboard() {
   const { profile } = Route.useRouteContext();
   const { data } = useSuspenseQuery(learningQuery);
   const [more, setMore] = useState(false);
+  const { data: lastSim } = useSuspenseQuery({ queryKey: ["last-sim"], queryFn: () => getLastSimulator() });
   const stats = summarize(data?.attempts ?? [], data?.tasks ?? []);
   const leaderboard = data?.leaders ?? [];
   const cat = catalogFor(profile.grade ?? "12. klase");
@@ -94,6 +96,15 @@ function Dashboard() {
           </div>}
         </section>
       </div>
+
+      {lastSim && <Link to="/simulators" className="card-surface mt-6 flex items-center justify-between gap-4 p-6 transition hover:-translate-y-0.5">
+        <div>
+          <h2 className="text-lg font-bold">Pēdējais simulators</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{lastSim.subject} · {lastSim.level} · {new Date(lastSim.createdAt).toLocaleDateString("lv")}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{lastSim.partScores.map((p, i) => `${i + 1}. daļa ${p}%`).join(" · ")}</p>
+        </div>
+        <div className="font-display text-3xl font-bold text-primary-strong">{lastSim.score}%</div>
+      </Link>}
 
       <div className="mt-8 text-center">
         <Button variant="outline" className="rounded-full" onClick={() => setMore((m) => !m)}>

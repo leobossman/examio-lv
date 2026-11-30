@@ -1,0 +1,31 @@
+export type SimTask = { id: string; topic: string; type: string; question: string; options: import("@/integrations/supabase/types").Json; points: number; difficulty: number };
+export type SimAnswer = { taskId: string; answer: string; selfPoints?: number | undefined };
+export type GradeTask = { id: string; question: string; answer: string; type: string; points: number };
+export type Mistake = { taskId: string; question: string; answer: string; correct: string };
+
+export const normAnswer = (s: string) => s.trim().replace(/,/g, '.').replace(/\s+/g, ' ').toLowerCase();
+
+function shuffle<T>(a: T[]): T[] { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j]!, r[i]!]; } return r; }
+
+/** 3 parts by difficulty 1, 2, 3 — up to 10 tasks each. */
+export const pickParts = (tasks: SimTask[]): SimTask[][] => [1, 2, 3].map(d => shuffle(tasks.filter(t => t.difficulty === d)).slice(0, 10));
+
+/** Grades like record_attempt: mc/short by normalized match, open by self-assessment capped at task points. */
+export function gradeSimulator(parts: SimAnswer[][], tasks: GradeTask[]) {
+  const byId = new Map(tasks.map(t => [t.id, t]));
+  const mistakes: Mistake[] = [];
+  let earnedAll = 0, maxAll = 0;
+  const partScores = parts.map(part => {
+    let earned = 0, max = 0;
+    for (const a of part) {
+      const t = byId.get(a.taskId); if (!t) continue;
+      max += t.points;
+      const got = t.type === 'open' ? Math.min(Math.max(a.selfPoints ?? 0, 0), t.points) : (a.answer.trim() && normAnswer(a.answer) === normAnswer(t.answer) ? t.points : 0);
+      earned += got;
+      if (got < t.points) mistakes.push({ taskId: t.id, question: t.question, answer: a.answer, correct: t.answer });
+    }
+    earnedAll += earned; maxAll += max;
+    return max ? Math.round(earned / max * 100) : 0;
+  });
+  return { score: maxAll ? Math.round(earnedAll / maxAll * 100) : 0, partScores, mistakes };
+}

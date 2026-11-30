@@ -97,6 +97,42 @@ export type Database = {
         }
         Relationships: []
       }
+      simulator_sessions: {
+        Row: {
+          created_at: string
+          id: string
+          level: string
+          mistakes: Json
+          part_scores: Json
+          part_seconds: Json
+          score: number
+          subject: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          level: string
+          mistakes?: Json
+          part_scores?: Json
+          part_seconds?: Json
+          score: number
+          subject: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          level?: string
+          mistakes?: Json
+          part_scores?: Json
+          part_seconds?: Json
+          score?: number
+          subject?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       tasks: {
         Row: {
           answer: string
