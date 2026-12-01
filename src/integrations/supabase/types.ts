@@ -24,6 +24,7 @@ export type Database = {
           time_spent_sec: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           correct?: boolean
           created_at?: string
@@ -65,6 +66,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -96,7 +98,7 @@ export type Database = {
           created_at: string
           finished_at: string | null
           id: string
-          mistakes: Json
+          mistakes: NonNullable<Json>
           opponent_kind: string
           opponent_name: string
           opponent_score: number
@@ -110,11 +112,12 @@ export type Database = {
           user_id: string
           xp_awarded: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           finished_at?: string | null
           id?: string
-          mistakes?: Json
+          mistakes?: NonNullable<Json>
           opponent_kind: string
           opponent_name: string
           opponent_score: number
@@ -132,7 +135,7 @@ export type Database = {
           created_at?: string
           finished_at?: string | null
           id?: string
-          mistakes?: Json
+          mistakes?: NonNullable<Json>
           opponent_kind?: string
           opponent_name?: string
           opponent_score?: number
@@ -153,7 +156,7 @@ export type Database = {
           baseline: string | null
           created_at: string
           display_name: string | null
-          exams: Json
+          exams: NonNullable<Json>
           goal: string | null
           grade: string | null
           id: string
@@ -164,11 +167,12 @@ export type Database = {
           updated_at: string
           xp: number
         }
+        ComputedFields: never
         Insert: {
           baseline?: string | null
           created_at?: string
           display_name?: string | null
-          exams?: Json
+          exams?: NonNullable<Json>
           goal?: string | null
           grade?: string | null
           id: string
@@ -183,7 +187,7 @@ export type Database = {
           baseline?: string | null
           created_at?: string
           display_name?: string | null
-          exams?: Json
+          exams?: NonNullable<Json>
           goal?: string | null
           grade?: string | null
           id?: string
@@ -201,20 +205,21 @@ export type Database = {
           created_at: string
           id: string
           level: string
-          mistakes: Json
-          part_scores: Json
-          part_seconds: Json
+          mistakes: NonNullable<Json>
+          part_scores: NonNullable<Json>
+          part_seconds: NonNullable<Json>
           score: number
           subject: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           level: string
-          mistakes?: Json
-          part_scores?: Json
-          part_seconds?: Json
+          mistakes?: NonNullable<Json>
+          part_scores?: NonNullable<Json>
+          part_seconds?: NonNullable<Json>
           score: number
           subject: string
           user_id: string
@@ -223,9 +228,9 @@ export type Database = {
           created_at?: string
           id?: string
           level?: string
-          mistakes?: Json
-          part_scores?: Json
-          part_seconds?: Json
+          mistakes?: NonNullable<Json>
+          part_scores?: NonNullable<Json>
+          part_seconds?: NonNullable<Json>
           score?: number
           subject?: string
           user_id?: string
@@ -242,17 +247,18 @@ export type Database = {
           grades: string[]
           id: string
           level: string | null
-          options: Json
+          options: NonNullable<Json>
           points: number
           question: string
           source: string
           status: string
-          steps: Json
+          steps: NonNullable<Json>
           subject: string
           topic: string
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           answer?: string
           created_at?: string
@@ -262,12 +268,12 @@ export type Database = {
           grades: string[]
           id: string
           level?: string | null
-          options?: Json
+          options?: NonNullable<Json>
           points?: number
           question: string
           source?: string
           status?: string
-          steps?: Json
+          steps?: NonNullable<Json>
           subject: string
           topic: string
           type: string
@@ -282,12 +288,12 @@ export type Database = {
           grades?: string[]
           id?: string
           level?: string | null
-          options?: Json
+          options?: NonNullable<Json>
           points?: number
           question?: string
           source?: string
           status?: string
-          steps?: Json
+          steps?: NonNullable<Json>
           subject?: string
           topic?: string
           type?: string
@@ -301,6 +307,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -331,7 +338,7 @@ export type Database = {
         Returns: boolean
       }
       learning_leaderboard: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           is_self: boolean
           name: string
