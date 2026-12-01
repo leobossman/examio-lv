@@ -36,3 +36,4 @@ use the editor.
 - Task selection and answer/explanation endpoints share eligibleTasks plus database profile-scope guards; both grade and selected exam level must match to prevent alternate-path access.
 - Simulator parts use exam_part rather than difficulty; starting_difficulty only prioritizes initial study tasks so CE structure stays independent of difficulty.
 - Onboarding diagnostics persist ten server-selected mc/short task IDs in owner-readable diagnostic_runs and grade them server-side before completing onboarding; this prevents client-supplied scores.
+- Attempt and duel grading share public.normalize_answer; simulator grading uses normalizeGradedAnswer with matching numeric formatting rules, while diagnostic normAnswer stays unchanged to keep this grading change scoped.

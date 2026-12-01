@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { matchesExam, diagnosticDifficulty, validSelection } from '@/lib/task-scope';
 import { taskLevelFor } from '@/lib/exam-catalog';
-import { normAnswer, pickParts } from '@/lib/simulator';
+import { normAnswer, normalizeGradedAnswer, pickParts } from '@/lib/simulator';
 
 const profile = { grade: '12. klase', exams: [{ subject: 'Matemātika', level: 'Optimālais' }] };
 const task = { grades: ['12. klase'], subject: 'Matemātika', level: 'Optimālais' };
@@ -27,6 +27,6 @@ describe('CE part and short answers', () => {
     expect(parts.map(p => p.map(t => t.id))).toEqual([[], [], ['a']]);
   });
   it('uses the same decimal normalization for short answer grading', () => expect(normAnswer(' 2,5 ')).toBe(normAnswer('2.5')));
-  it('removes every space between digits before grading', () => expect(normAnswer('1 000 250')).toBe(normAnswer('1000250')));
-  it('treats Unicode minus as a regular minus before grading', () => expect(normAnswer('−2,5')).toBe(normAnswer('-2.5')));
+  it('removes every space between digits before grading', () => expect(normalizeGradedAnswer('1 000 250')).toBe('1000250'));
+  it('treats Unicode minus as a regular minus before grading', () => expect(normalizeGradedAnswer('−2,5')).toBe('-2.5'));
 });

@@ -15,4 +15,19 @@ describe('simulator', () => {
     expect(r.score).toBe(83);
     expect(r.mistakes.map(m => m.taskId)).toEqual(['b']);
   });
+  it('grades spaced numbers against unspaced answers in either direction', () => {
+    const r = gradeSimulator([[{ taskId: 'a', answer: '1 0 0 0\u00a0250' }, { taskId: 'b', answer: '12500' }]], [t('a', 'short', '1000250'), t('b', 'mc', '12 500')]);
+    expect(r.score).toBe(100);
+    expect(r.mistakes).toEqual([]);
+  });
+  it('grades Unicode minus against regular minus in either direction', () => {
+    const r = gradeSimulator([[{ taskId: 'a', answer: '−2,5' }, { taskId: 'b', answer: '-1000' }]], [t('a', 'short', '-2.5'), t('b', 'mc', '−1 000')]);
+    expect(r.score).toBe(100);
+    expect(r.mistakes).toEqual([]);
+  });
+  it('preserves text spacing, sign differences and open-task self-assessment', () => {
+    const r = gradeSimulator([[{ taskId: 'a', answer: 'ab' }, { taskId: 'b', answer: '2.5' }, { taskId: 'c', answer: '−1 000', selfPoints: 1 }]], [t('a', 'short', 'a b'), t('b', 'short', '-2.5'), t('c', 'open', '-1000', 2)]);
+    expect(r.score).toBe(25);
+    expect(r.mistakes.map(m => m.taskId)).toEqual(['a', 'b', 'c']);
+  });
 });

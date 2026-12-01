@@ -355,6 +355,7 @@ export type Database = {
           xp: number
         }[]
       }
+      normalize_answer: { Args: { p_value: string }; Returns: string }
       record_attempt: {
         Args: {
           p_answer: string

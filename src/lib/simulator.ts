@@ -3,14 +3,16 @@ export type SimAnswer = { taskId: string; answer: string; selfPoints?: number | 
 export type GradeTask = { id: string; question: string; answer: string; type: string; points: number };
 export type Mistake = { taskId: string; question: string; answer: string; correct: string };
 
-export const normAnswer = (s: string) => {
+export const normAnswer = (s: string) => s.trim().replace(/,/g, '.').replace(/\s+/g, ' ').toLowerCase();
+
+export const normalizeGradedAnswer = (s: string) => {
   let normalized = s.trim().replace(/−/g, '-');
   let previous: string;
   do {
     previous = normalized;
     normalized = normalized.replace(/([0-9])\s+([0-9])/g, '$1$2');
   } while (normalized !== previous);
-  return normalized.replace(/,/g, '.').replace(/\s+/g, ' ').toLowerCase();
+  return normAnswer(normalized);
 };
 
 function shuffle<T>(a: T[]): T[] { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j]!, r[i]!]; } return r; }
@@ -28,7 +30,7 @@ export function gradeSimulator(parts: SimAnswer[][], tasks: GradeTask[]) {
     for (const a of part) {
       const t = byId.get(a.taskId); if (!t) continue;
       max += t.points;
-      const got = t.type === 'open' ? Math.min(Math.max(a.selfPoints ?? 0, 0), t.points) : (a.answer.trim() && normAnswer(a.answer) === normAnswer(t.answer) ? t.points : 0);
+      const got = t.type === 'open' ? Math.min(Math.max(a.selfPoints ?? 0, 0), t.points) : (a.answer.trim() && normalizeGradedAnswer(a.answer) === normalizeGradedAnswer(t.answer) ? t.points : 0);
       earned += got;
       if (got < t.points) mistakes.push({ taskId: t.id, question: t.question, answer: a.answer, correct: t.answer });
     }
