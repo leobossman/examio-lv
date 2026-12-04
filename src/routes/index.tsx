@@ -2,7 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { computeGap, goals, loadProfile, type Exam } from "@/lib/profile";
 import { useEffect, useState } from "react";
-import { Trophy, ArrowRight, Flame, Star, CalendarClock, ChevronDown } from "lucide-react";
+import { Trophy, ArrowRight, CalendarClock, ChevronDown } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { ExamCountdown } from "@/components/ExamCountdown";
@@ -12,6 +12,7 @@ import { learningQuery } from "@/lib/learning-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { LearningBoundary } from "@/components/LearningBoundary";
 import { catalogFor, examDate, nextExamYears } from "@/lib/exam-catalog";
+import { Cover, Squares, Stamp } from "@/components/exam-ui";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -46,39 +47,37 @@ function Dashboard() {
   const g = computeGap(profile.baseline, profile.goal);
   const goalLabel = goals.find((x) => x.v === profile.goal)?.l ?? "";
   const days = useDaysToExam(profile.exams);
+  const solved = new Set((data?.attempts ?? []).filter((a) => a.correct).map((a) => a.task_id));
+  const subjectPct = (s: string) => {
+    const list = (data?.tasks ?? []).filter((t) => t.subject === s);
+    return list.length ? Math.round((list.filter((t) => solved.has(t.id)).length / list.length) * 100) : 0;
+  };
 
   return (
     <AppShell>
-      <section className="card-surface relative overflow-hidden p-7 md:p-10">
-        <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary-soft" aria-hidden />
-        <div className="relative">
-          <p className="text-sm font-semibold text-primary-strong">{profile.grade} · {profile.exams.length} eksāmeni</p>
-          <h1 className="mt-2 text-3xl font-bold md:text-5xl">Sveiks, {profile.display_name || "skolēn"}! 👋</h1>
-          <p className="mt-3 max-w-xl text-muted-foreground">Šodien {g.dailyMin} minūtes, lai tuvotos mērķim: {goalLabel || `${g.target}%`}.</p>
-          <Button asChild variant="cta" size="lg" className="mt-7 h-12 rounded-full px-7 text-base">
-            <Link to="/macibas">Turpināt mācīties <ArrowRight /></Link>
-          </Button>
-        </div>
+      <section className="card-surface p-7 md:p-10">
+        <p className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground">{profile.grade} · {profile.exams.length} eksāmeni</p>
+        <h1 className="mt-2 text-3xl font-semibold md:text-5xl">Sveiks, {profile.display_name || "skolēn"}!</h1>
+        <p className="mt-3 max-w-xl text-muted-foreground">Šodien {g.dailyMin} minūtes, lai tuvotos mērķim: {goalLabel || `${g.target}%`}.</p>
+        <Button asChild variant="cta" size="lg" className="mt-7 h-12 px-7 text-base">
+          <Link to="/macibas">Turpināt mācīties <ArrowRight /></Link>
+        </Button>
       </section>
 
       <div className="mt-6 grid grid-cols-3 gap-3 md:gap-6">
-        {[
-          { icon: Flame, v: data?.profile.streak ?? 0, l: "dienu sērija" },
-          { icon: Star, v: data?.profile.xp ?? 0, l: "XP" },
-          { icon: CalendarClock, v: days ?? "…", l: "dienas līdz CE" },
-        ].map((m) => (
-          <div key={m.l} className="card-surface p-4 md:p-6">
-            <m.icon className="h-5 w-5 text-primary-strong" />
-            <div className="mt-2 font-display text-2xl font-bold md:text-3xl">{m.v}</div>
-            <div className="text-xs text-muted-foreground md:text-sm">{m.l}</div>
-          </div>
-        ))}
+        <div className="card-surface grid place-items-center px-2 py-5"><Stamp value={data?.profile.streak ?? 0} label="sērija" /></div>
+        <div className="card-surface grid place-items-center px-2 py-5"><Stamp value={data?.profile.xp ?? 0} label="XP" /></div>
+        <div className="card-surface p-4 md:p-6">
+          <CalendarClock className="h-5 w-5 text-primary-strong" />
+          <div className="mt-2 font-mono text-2xl font-bold tabular-nums md:text-3xl">{days ?? "…"}</div>
+          <div className="text-xs text-muted-foreground md:text-sm">dienas līdz CE</div>
+        </div>
       </div>
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <section className="card-surface p-6 md:p-7">
           <h2 className="text-lg font-bold">Tavs plāns</h2>
-          <div className="mt-4 font-display text-3xl font-bold">~{g.cur}% → {g.target}%</div>
+          <div className="mt-4 font-mono text-3xl font-bold tabular-nums">~{g.cur}% → {g.target}%</div>
           <p className="mt-1 text-sm text-muted-foreground">{g.gap === 0 ? "Mērķis sasniegts" : `+${g.gap}% plaisa · ${g.intensity} intensitāte`}</p>
           <p className="mt-4 text-sm">Fokuss: <b>{profile.struggle}</b></p>
           <Link to="/mans-plans" className="mt-4 inline-block text-sm font-semibold text-primary-strong">Atvērt manu plānu →</Link>
@@ -86,28 +85,28 @@ function Dashboard() {
         <section className="card-surface p-6 md:p-7">
           <h2 className="text-lg font-bold">Rezultāti</h2>
           {!stats.count ? <p className="mt-4 text-muted-foreground">Atrisini pirmos uzdevumus</p> : <div className="mt-4 space-y-3">
-            <div className="font-display text-3xl font-bold">{stats.average}% <span className="text-sm font-normal text-muted-foreground">vidēji</span></div>
+            <div className="font-mono text-3xl font-bold tabular-nums">{stats.average}% <span className="text-sm font-normal text-muted-foreground">vidēji</span></div>
             {stats.projected.slice(0, 3).map((p) => (
-              <div key={p.subject} className="text-sm">
-                <div className="mb-1 flex justify-between"><span>{p.subject}</span><b>{p.score}%</b></div>
-                <div className="h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-primary" style={{ width: `${p.score}%` }} /></div>
-              </div>
+              <Cover key={p.subject} subject={p.subject} className="py-3 text-sm">
+                <div className="mb-2 flex justify-between gap-2"><span className="font-medium">{p.subject}</span><b className="font-mono">{p.score}%</b></div>
+                <Squares pct={p.score} label={`${p.subject}: ${p.score}%`} />
+              </Cover>
             ))}
           </div>}
         </section>
       </div>
 
-      {lastSim && <Link to="/simulators" className="card-surface mt-6 flex items-center justify-between gap-4 p-6 transition hover:-translate-y-0.5">
+      {lastSim && <Link to="/simulators" className="card-surface mt-6 flex items-center justify-between gap-4 p-6 transition duration-150 hover:border-foreground">
         <div>
           <h2 className="text-lg font-bold">Pēdējais simulators</h2>
           <p className="mt-1 text-sm text-muted-foreground">{lastSim.subject} · {lastSim.level} · {new Date(lastSim.createdAt).toLocaleDateString("lv")}</p>
           <p className="mt-1 text-xs text-muted-foreground">{lastSim.partScores.map((p, i) => `${i + 1}. daļa ${p}%`).join(" · ")}</p>
         </div>
-        <div className="font-display text-3xl font-bold text-primary-strong">{lastSim.score}%</div>
+        <div className="font-mono text-3xl font-bold tabular-nums text-primary-strong">{lastSim.score}%</div>
       </Link>}
 
       <div className="mt-8 text-center">
-        <Button variant="outline" className="rounded-full" onClick={() => setMore((m) => !m)}>
+        <Button variant="outline" className="rounded-md" onClick={() => setMore((m) => !m)}>
           {more ? "Rādīt mazāk" : "Skatīt vairāk"} <ChevronDown className={more ? "rotate-180 transition" : "transition"} />
         </Button>
       </div>
@@ -130,9 +129,12 @@ function Dashboard() {
           <h2 className="mb-4 text-lg font-bold">Eksāmeni · {cat.label}</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {cat.subjects.map((s) => (
-              <Link key={s} to="/macibas" className="card-surface p-5 transition hover:-translate-y-0.5">
-                <div className="font-semibold">{s}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{profile.exams.find((e) => e.subject === s)?.level ?? cat.levels.join(" · ")}</div>
+              <Link key={s} to="/macibas" className="block">
+                <Cover subject={s} className="transition-colors duration-150 hover:border-foreground">
+                  <div className="font-display font-semibold">{s}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{profile.exams.find((e) => e.subject === s)?.level ?? cat.levels.join(" · ")}</div>
+                  <Squares pct={subjectPct(s)} label={`${s}: ${subjectPct(s)}% apgūts`} className="mt-3" />
+                </Cover>
               </Link>
             ))}
           </div>

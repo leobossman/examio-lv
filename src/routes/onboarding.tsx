@@ -79,8 +79,8 @@ function Onboarding() {
   return (
     <div className="grid min-h-screen place-items-center bg-background px-4 py-10">
       <div className="card-surface w-full max-w-lg p-6">
-        <div className="mb-6 flex gap-1">{titles.map((_, i) => <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-brand" : "bg-muted"}`} />)}</div>
-        <div className="text-sm font-semibold text-accent">Solis {step + 1} no {titles.length}</div>
+        <div className="mb-6 flex gap-1">{titles.map((_, i) => <div key={i} className={`h-1.5 flex-1 rounded-md ${i <= step ? "bg-brand" : "bg-muted"}`} />)}</div>
+        <div className="text-sm font-semibold text-primary-strong">Solis {step + 1} no {titles.length}</div>
         <h1 className="mt-1 mb-5 text-2xl font-bold">{titles[step]}</h1>
         <div className="space-y-2">
           {step === 0 && grades.map((g) => <Opt key={g} on={grade === g} onClick={() => pickGrade(g)}>{g}</Opt>)}
@@ -97,7 +97,7 @@ function Onboarding() {
                   <div className="mt-2 flex flex-wrap gap-2">
                     {cat.levels.map((l) => (
                       <Button key={l} variant="outline" type="button" onClick={() => setLevel(s, l)}
-                        className={`h-auto rounded-full px-3 py-1 text-xs font-medium ${sel.level === l ? "bg-primary text-primary-foreground" : "bg-card"}`}>{l}</Button>
+                        className={`h-auto rounded-md px-3 py-1 text-xs font-medium ${sel.level === l ? "bg-primary text-primary-foreground" : "bg-card"}`}>{l}</Button>
                     ))}
                   </div>
                 )}

@@ -52,7 +52,7 @@ function Page() {
             <Button type="submit" variant="cta" className="w-full" disabled={busy}>{busy ? "..." : "Sūtīt saiti"}</Button>
           </>
         )}
-        <p className="text-center text-sm"><Link to="/pieslegties" className="font-semibold text-primary">Atpakaļ uz pieslēgšanos</Link></p>
+        <p className="text-center text-sm"><Link to="/pieslegties" className="font-semibold text-primary-strong">Atpakaļ uz pieslēgšanos</Link></p>
       </form>
     </div>
   );

@@ -10,6 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { LearningBoundary, SignInToStudy } from "@/components/LearningBoundary";
 import { startDuel, finishDuel, duelHistory } from "@/lib/duels.functions";
 import { DUEL_SECONDS, type DuelResult } from "@/lib/duels";
+import { Choices, GradeMark, TaskSheet } from "@/components/exam-ui";
 
 export const Route = createFileRoute("/dueli")({
   head: () => ({
@@ -83,7 +84,7 @@ function DuelArena() {
       <section className="card-surface p-6">
         {!duel && !result && (
           <div className="py-8 text-center">
-            <div className="flex items-center justify-center gap-6"><Avatar n="Tu" /><Swords className="h-10 w-10 text-accent" /><Avatar n="?" /></div>
+            <div className="mx-auto grid max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3"><Page name="Tu" mark="?" /><Swords className="h-8 w-8 text-muted-foreground" /><Page name="Pretinieks" mark="?" /></div>
             <p className="mt-4 text-sm text-muted-foreground">Pretinieks ir cita skolēna iepriekšējais rezultāts šajā priekšmetā. Ja tāda vēl nav, spēlēsi pret botu.</p>
             {subjects.length ? subjectSelect : <p className="mt-6 text-muted-foreground">Vēl nav testa jautājumu.</p>}
             {start.error && <p className="mt-4 text-sm text-destructive">{start.error.message}</p>}
@@ -94,26 +95,26 @@ function DuelArena() {
           <div>
             <div className="flex items-center justify-between">
               <div><div className="text-xs text-muted-foreground">Tu</div><div className="font-semibold">{subject}</div></div>
-              <span className="font-display text-xl font-bold text-accent">{mmss(time)}</span>
-              <div className="text-right"><div className="text-xs text-muted-foreground">{duel.opponent.kind === "bot" ? "Pretinieks" : "Ēnas duelis"}</div><div className="font-semibold">{duel.opponent.name}{duel.opponent.kind === "bot" && <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs">🤖 Bots</span>}</div></div>
+              <span role="timer" className="font-mono text-xl font-bold tabular-nums">{mmss(time)}</span>
+              <div className="text-right"><div className="text-xs text-muted-foreground">{duel.opponent.kind === "bot" ? "Pretinieks" : "Ēnas duelis"}</div><div className="font-semibold">{duel.opponent.name}{duel.opponent.kind === "bot" && <span className="ml-1 rounded-sm border px-1.5 py-0.5 font-mono text-xs">Bots</span>}</div></div>
             </div>
             {finish.isPending ? <p className="py-16 text-center text-muted-foreground">Vērtē atbildes…</p> :
-            <motion.div key={qi} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-8">
-              <div className="text-sm text-muted-foreground">Jautājums {qi + 1}/{duel.questions.length}</div>
-              <h2 className="mt-2 whitespace-pre-line text-xl font-bold">{q.question}</h2>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                {q.type === "mc" ? q.options.map((o) => <Button key={o} variant="outline" onClick={() => pick(o)} className="h-auto whitespace-normal p-4 text-left">{o}</Button>) : <form className="col-span-full space-y-3" onSubmit={e => { e.preventDefault(); if (shortAnswer.trim()) pick(shortAnswer); }}><label htmlFor="duel-answer" className="text-sm font-semibold">Tava atbilde</label><input id="duel-answer" autoComplete="off" value={shortAnswer} onChange={e => setShortAnswer(e.target.value)} className="w-full rounded-xl border bg-background p-3" /><Button type="submit" variant="cta" disabled={!shortAnswer.trim()}>Iesniegt atbildi</Button></form>}
-              </div>
-            </motion.div>}
+            <TaskSheet key={qi} className="page-turn mt-6" n={qi + 1} extra={`no ${duel.questions.length}`}>
+              <h2 className="mt-3 whitespace-pre-line font-sans text-lg font-medium">{q.question}</h2>
+              {q.type === "mc" ? <Choices className="mt-5" options={q.options} onPick={pick} /> :
+                <form className="mt-5 space-y-3" onSubmit={e => { e.preventDefault(); if (shortAnswer.trim()) pick(shortAnswer); }}><label htmlFor="duel-answer" className="text-sm font-semibold">Tava atbilde</label><input id="duel-answer" autoComplete="off" value={shortAnswer} onChange={e => setShortAnswer(e.target.value)} className="w-full rounded-md border bg-card p-3 font-mono outline-hidden focus:border-foreground" /><Button type="submit" variant="cta" disabled={!shortAnswer.trim()}>Iesniegt atbildi</Button></form>}
+            </TaskSheet>}
             {finish.error && <p className="mt-4 text-sm text-destructive">{finish.error.message}</p>}
           </div>
         )}
         {result && (
-          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="py-6 text-center">
-            <div className="text-5xl">{result.outcome === "win" ? "🏆" : "💪"}</div>
-            <h2 className="mt-4 text-2xl font-bold">{result.outcome === "win" ? "Uzvara!" : result.outcome === "draw" ? "Neizšķirts" : "Nākamreiz!"}</h2>
-            <p className="mt-2 text-muted-foreground">Tu: {result.score}/5 · {mmss(result.seconds)} — {result.opponentName}{result.opponentKind === "bot" ? " (Bots)" : ""}: {result.opponentScore}/5 · {mmss(result.opponentSeconds)}</p>
-            <p className="mt-1 font-semibold text-primary-strong">+{result.xpEarned} XP</p>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="py-6 text-center">
+            <h2 className="text-2xl font-semibold">{result.outcome === "win" ? "Uzvara!" : result.outcome === "draw" ? "Neizšķirts" : "Nākamreiz!"}</h2>
+            <div className="mx-auto mt-6 grid max-w-md grid-cols-2 gap-3">
+              <Page name="Tu" mark={`${result.score}/5`} note={mmss(result.seconds)} />
+              <Page name={`${result.opponentName}${result.opponentKind === "bot" ? " (Bots)" : ""}`} mark={`${result.opponentScore}/5`} note={mmss(result.opponentSeconds)} />
+            </div>
+            <p className="mt-4 font-mono font-bold text-primary-strong">+{result.xpEarned} XP</p>
             {result.mistakes.length > 0 && <ul className="mx-auto mt-6 max-w-lg space-y-3 text-left text-sm">
               {result.mistakes.map((m) => <li key={m.taskId} className="rounded-xl border p-3"><div className="font-medium">{m.question}</div><div className="mt-1 text-muted-foreground">Tava atbilde: {m.answer || "(nav)"} · Pareizi: <b className="text-foreground">{m.correct}</b></div></li>)}
             </ul>}
@@ -139,11 +140,15 @@ function History() {
   </aside>;
 }
 
-function Avatar({ n }: { n: string }) {
-  return <div className="text-center"><div className="grid h-20 w-20 place-items-center rounded-full bg-brand font-display text-xl font-bold text-primary-foreground">{n[0]}</div><div className="mt-2 font-semibold">{n}</div></div>;
-}
-function Score({ n, s }: { n: string; s: number }) {
-  return <div><div className="text-xs text-muted-foreground">{n}</div><div className="font-display text-2xl font-bold">{s}</div></div>;
+// one player's "exam page" with the teacher's grade in a red circle
+function Page({ name, mark, note }: { name: string; mark: string; note?: string }) {
+  return (
+    <div className="paper-grid min-w-0 rounded-md border bg-card p-4 text-center">
+      <div className="truncate font-display font-semibold">{name}</div>
+      <GradeMark className="mt-2">{mark}</GradeMark>
+      {note && <div className="mt-1 font-mono text-xs text-muted-foreground">{note}</div>}
+    </div>
+  );
 }
 
 function RealLeaders() {

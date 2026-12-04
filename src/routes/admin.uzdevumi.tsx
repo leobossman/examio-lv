@@ -55,7 +55,7 @@ function Generator() {
         <label className="text-sm">Skaits (5–20)<input type="number" min={5} max={20} className={field} value={count} onChange={e => setCount(Math.max(5, Math.min(20, Number(e.target.value) || 5)))} /></label>
       </div>
       <Button variant="cta" className="mt-4" disabled={!topic.trim() || !subj || m.isPending} onClick={() => m.mutate()}>{m.isPending ? "Ģenerē…" : "Ģenerēt"}</Button>
-      {m.isSuccess && <p className="mt-2 text-sm text-primary">Izveidoti {m.data.created} melnraksti.</p>}
+      {m.isSuccess && <p className="mt-2 text-sm text-primary-strong">Izveidoti {m.data.created} melnraksti.</p>}
       {m.isError && <p className="mt-2 text-sm text-destructive">{(m.error as Error).message}</p>}
     </section>
   );

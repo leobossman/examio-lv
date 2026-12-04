@@ -16,8 +16,8 @@ export function ThemeToggle() {
   };
   return (
     <button onClick={toggle} aria-label={dark ? "Gaišais režīms" : "Tumšais režīms"}
-      className="grid h-9 w-9 place-items-center rounded-full bg-muted text-foreground transition hover:bg-primary-soft">
-      {dark ? <Sun className="h-4 w-4 text-primary" /> : <Moon className="h-4 w-4" />}
+      className="grid h-9 w-9 place-items-center rounded-md bg-muted text-foreground transition hover:bg-primary-soft">
+      {dark ? <Sun className="h-4 w-4 text-primary-strong" /> : <Moon className="h-4 w-4" />}
     </button>
   );
 }
@@ -50,14 +50,14 @@ export function FocusTimer() {
   const ss = String(left % 60).padStart(2, "0");
 
   return (
-    <div className="flex items-center gap-1 rounded-full border bg-card px-2 py-1 text-sm" title="Fokusa režīms">
-      <Timer className={`h-4 w-4 ${mode === "focus" ? "text-primary" : "text-success"}`} />
+    <div className="flex items-center gap-1 rounded-md border bg-card px-2 py-1 text-sm" title="Fokusa režīms">
+      <Timer className={`h-4 w-4 ${mode === "focus" ? "text-primary-strong" : "text-success"}`} />
       <span className="hidden text-xs text-muted-foreground lg:inline">{mode === "focus" ? "Fokuss" : "Pauze"}</span>
       <span className="w-12 text-center font-mono font-bold tabular-nums">{mm}:{ss}</span>
-      <button onClick={() => setRunning((r) => !r)} aria-label={running ? "Pauzēt" : "Sākt"} className="rounded-full p-1 hover:bg-muted">
+      <button onClick={() => setRunning((r) => !r)} aria-label={running ? "Pauzēt" : "Sākt"} className="rounded-md p-1 hover:bg-muted">
         {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
       </button>
-      <button onClick={reset} aria-label="Atiestatīt" className="rounded-full p-1 hover:bg-muted"><RotateCcw className="h-3.5 w-3.5" /></button>
+      <button onClick={reset} aria-label="Atiestatīt" className="rounded-md p-1 hover:bg-muted"><RotateCcw className="h-3.5 w-3.5" /></button>
     </div>
   );
 }

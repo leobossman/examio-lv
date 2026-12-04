@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { flashcards } from "@/lib/data";
 import { FocusTimer } from "@/components/HeaderTools";
 import { examSelections } from "@/lib/task-scope";
+import { Choices, Cover, DrawCheck, Squares, TaskSheet } from "@/components/exam-ui";
 
 export const Route = createFileRoute("/macibas")({
   head: () => ({
@@ -58,16 +59,6 @@ const ICONS: Record<string, LucideIcon> = {
   "Dizains un tehnoloģijas": PenTool, "Programmēšana": Code,
 };
 
-function Ring({ pct }: { pct: number }) {
-  const r = 18, c = 2 * Math.PI * r;
-  return (
-    <svg viewBox="0 0 44 44" className="h-12 w-12 -rotate-90" aria-label={`${pct}% apgūts`}>
-      <circle cx="22" cy="22" r={r} fill="none" stroke="var(--color-muted)" strokeWidth="5" />
-      <circle cx="22" cy="22" r={r} fill="none" stroke="var(--color-primary)" strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
-      <text x="22" y="26" textAnchor="middle" className="rotate-90 fill-foreground text-[11px] font-bold" style={{ transformOrigin: "22px 22px" }}>{pct}%</text>
-    </svg>
-  );
-}
 
 function Study() {
   const { data: learning } = useSuspenseQuery(learningQuery);
@@ -106,14 +97,18 @@ function Study() {
             const Icon = ICONS[s] ?? BookOpen;
             const topics = new Set(list.map((t) => t.topic)).size;
             return (
-              <button key={s} disabled={!list.length} onClick={() => setSubject(s)}
-                className="card-surface flex items-center gap-4 p-5 text-left transition enabled:hover:-translate-y-0.5 disabled:opacity-60">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary-strong"><Icon className="h-6 w-6" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{s}</span>
-                  <span className="text-sm text-muted-foreground">{list.length ? `${topics} ${topics === 1 ? "tēma" : "tēmas"}` : "Drīz būs"}</span>
-                </span>
-                {list.length > 0 && <Ring pct={pct(list)} />}
+              <button key={s} disabled={!list.length} onClick={() => setSubject(s)} className="group block text-left">
+                <Cover subject={s} className="h-full transition-colors duration-150 group-enabled:group-hover:border-foreground">
+                  <div className="flex items-center gap-3">
+                    <Icon className="h-6 w-6 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-display text-lg font-semibold">{s}</span>
+                      <span className="text-sm text-muted-foreground">{list.length ? `${topics} ${topics === 1 ? "tēma" : "tēmas"}` : "Drīz būs"}</span>
+                    </span>
+                    {list.length > 0 && <span className="font-mono text-sm font-bold">{pct(list)}%</span>}
+                  </div>
+                  {list.length > 0 && <Squares pct={pct(list)} label={`${pct(list)}% apgūts`} className="mt-4" />}
+                </Cover>
               </button>
             );
           })}
@@ -129,9 +124,9 @@ function SubjectView({ subject, tasks, pct, onStart }: { subject: string; tasks:
   const topics = [...new Set(tasks.map((t) => t.topic))];
   return (
     <>
-      <div className="mb-6 inline-flex rounded-full bg-muted p-1 text-sm">
+      <div className="mb-6 inline-flex rounded-md border bg-muted p-1 text-sm">
         {tabs.map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`rounded-full px-5 py-2 font-semibold ${tab === k ? "bg-card shadow-soft" : "text-muted-foreground"}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`rounded-sm border px-5 py-2 font-semibold transition-colors duration-150 ${tab === k ? "border-border bg-card" : "border-transparent text-muted-foreground"}`}>{l}</button>
         ))}
       </div>
       {tab === "eseja" && essay ? <Essay /> : tab === "kartites" ? <Cards /> : (
@@ -140,10 +135,10 @@ function SubjectView({ subject, tasks, pct, onStart }: { subject: string; tasks:
             const list = tasks.filter((t) => t.topic === topic);
             const p = pct(list);
             return (
-              <button key={topic} onClick={() => onStart(topic)} className="card-surface p-5 text-left transition hover:-translate-y-0.5">
-                <div className="font-semibold">{topic}</div>
-                <div className="mt-1 text-sm text-muted-foreground">{list.length} uzdevumi · {p}% apgūts</div>
-                <div className="mt-4 h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-primary" style={{ width: `${p}%` }} /></div>
+              <button key={topic} onClick={() => onStart(topic)} className="card-surface p-5 text-left transition-colors duration-150 hover:border-foreground">
+                <div className="font-display font-semibold">{topic}</div>
+                <div className="mt-1 font-mono text-xs text-muted-foreground">{list.length} uzdevumi · {p}% apgūts</div>
+                <Squares pct={p} label={`${p}% apgūts`} className="mt-4" />
               </button>
             );
           })}
@@ -161,32 +156,31 @@ function Session({ subject, topic, tasks, onClose, onAgain }: { subject: string;
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background">
       <div className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 py-4">
-        <button onClick={onClose} aria-label="Aizvērt sesiju" className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-muted"><X /></button>
-        <div className="h-3 flex-1 rounded-full bg-muted"><div className="h-3 rounded-full bg-primary transition-all" style={{ width: `${(Math.min(i, tasks.length) / tasks.length) * 100}%` }} /></div>
-        <span className="shrink-0 text-sm font-semibold tabular-nums">{Math.min(i + 1, tasks.length)} no {tasks.length}</span>
+        <button onClick={onClose} aria-label="Aizvērt sesiju" className="grid h-10 w-10 shrink-0 place-items-center rounded-md hover:bg-muted"><X /></button>
+        <Squares pct={(Math.min(i, tasks.length) / tasks.length) * 100} cells={tasks.length} label="Sesijas progress" className="flex-1" />
+        <span className="shrink-0 font-mono text-sm font-bold tabular-nums">{Math.min(i + 1, tasks.length)} no {tasks.length}</span>
       </div>
       {done ? (
         <div className="mx-auto grid w-full max-w-md flex-1 place-items-center px-4 text-center">
           <div>
-            <div className="text-5xl">🎉</div>
             <h2 className="mt-4 text-2xl font-bold">Sesija pabeigta!</h2>
             <p className="mt-2 text-muted-foreground">{topic} · {right} no {tasks.length} pareizi</p>
-            <div className="mt-6 font-display text-5xl font-bold text-primary-strong">+{xp} XP</div>
+            <div className="mt-6 font-mono text-5xl font-bold tabular-nums text-primary-strong">+{xp} XP</div>
             <div className="mt-8 grid gap-3">
-              <Button variant="cta" size="lg" className="h-12 rounded-full" onClick={onAgain}><RotateCcw /> Vēlreiz</Button>
-              <Button variant="outline" size="lg" className="h-12 rounded-full" onClick={onClose}>Uz tēmām</Button>
+              <Button variant="cta" size="lg" className="h-12 rounded-md" onClick={onAgain}><RotateCcw /> Vēlreiz</Button>
+              <Button variant="outline" size="lg" className="h-12 rounded-md" onClick={onClose}>Uz tēmām</Button>
             </div>
           </div>
         </div>
       ) : (
-        <SessionTask key={tasks[i]!.id} t={tasks[i]!} subject={subject}
+        <SessionTask key={tasks[i]!.id} t={tasks[i]!} n={i + 1} subject={subject}
           onNext={(r) => { if (r?.correct) setRight((n) => n + 1); setXp((x) => x + (r?.xpEarned ?? 0)); setI((n) => n + 1); }} />
       )}
     </div>
   );
 }
 
-function SessionTask({ t, subject, onNext }: { t: LearningTask; subject: string; onNext: (r: AttemptResult | null) => void }) {
+function SessionTask({ t, n, subject, onNext }: { t: LearningTask; n: number; subject: string; onNext: (r: AttemptResult | null) => void }) {
   const [val, setVal] = useState("");
   const [reveal, setReveal] = useState(false);
   const [selfPoints, setSelfPoints] = useState(0);
@@ -197,24 +191,20 @@ function SessionTask({ t, subject, onNext }: { t: LearningTask; subject: string;
   const save = useMutation({ mutationFn: submit, onSuccess: (r) => { setResult(r); client.invalidateQueries({ queryKey: ["learning"] }); } });
   const explain = useMutation({ mutationFn: useServerFn(explainTask) });
   const send = () => save.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.round((Date.now() - started) / 1000)), ...(t.type === "open" ? { selfPoints } : {}) } });
-  const label = `${t.exam_part ? `${t.exam_part}. daļa · ` : ""}${t.type === "mc" ? "Izvēle" : t.type === "short" ? "Īsā atbilde" : `${t.points} p.`}`;
   const ok = result?.correct;
   return (
     <>
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-2xl px-4 pb-72 pt-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-primary-strong">{subject} · {label}</div>
-          <p className="mt-3 text-xl font-semibold leading-relaxed">{t.question}</p>
-          {t.type === "mc" && <div className="mt-6 grid gap-3">
-            {strings(t.options).map((o) => {
-              const st = result && o === t.answer ? "border-success bg-success/10" : result && o === val ? "border-destructive bg-destructive/10" : val === o ? "border-primary bg-primary-soft" : "bg-card";
-              return <button key={o} disabled={!!result || save.isPending} onClick={() => setVal(o)} className={`rounded-2xl border-2 p-4 text-left font-medium ${st}`}>{o}</button>;
-            })}
-          </div>}
-          {t.type === "short" && <input autoFocus value={val} disabled={!!result} onChange={(e) => setVal(e.target.value)} placeholder="Tava atbilde"
-            className="mt-6 w-full rounded-2xl border-2 bg-card p-4 text-lg outline-none focus:border-primary" />}
-          {t.type === "open" && <textarea value={val} disabled={reveal} onChange={(e) => setVal(e.target.value)} rows={6} placeholder="Pieraksti risinājumu…"
-            className="mt-6 w-full resize-none rounded-2xl border-2 bg-card p-4 outline-none focus:border-primary" />}
+          <TaskSheet className="page-turn" n={n} points={t.points} part={t.exam_part} extra={subject}>
+            <p className="mt-3 whitespace-pre-line text-lg font-medium leading-relaxed">{t.question}</p>
+            {t.type === "mc" && <Choices className="mt-5" options={strings(t.options)} value={val} onPick={setVal}
+              disabled={!!result || save.isPending} correct={result ? t.answer : null} />}
+            {t.type === "short" && <input autoFocus aria-label="Tava atbilde" value={val} disabled={!!result} onChange={(e) => setVal(e.target.value)} placeholder="Tava atbilde"
+              className="mt-5 w-full rounded-md border bg-card p-3 font-mono text-lg outline-hidden focus:border-foreground" />}
+            {t.type === "open" && <textarea aria-label="Risinājums" value={val} disabled={reveal} onChange={(e) => setVal(e.target.value)} rows={6} placeholder="Pieraksti risinājumu…"
+              className="mt-5 w-full resize-none rounded-md border bg-card p-3 outline-hidden focus:border-foreground" />}
+          </TaskSheet>
           {reveal && !result && <div className="card-surface mt-4 p-4 text-sm">
             <p>{t.explanation}</p>
             {strings(t.steps).length > 0 && <ol className="mt-2 list-decimal space-y-1 pl-5">{strings(t.steps).map((s) => <li key={s}>{s}</li>)}</ol>}
@@ -230,27 +220,27 @@ function SessionTask({ t, subject, onNext }: { t: LearningTask; subject: string;
         <div className="border-t bg-card">
           <div className="mx-auto max-w-2xl px-4 py-4">
             {save.isError && <p role="alert" className="mb-2 text-sm text-destructive">{save.error.message}</p>}
-            <Button variant="cta" size="lg" className="h-12 w-full rounded-full text-base" disabled={!val.trim() || save.isPending}
+            <Button variant="cta" size="lg" className="h-12 w-full rounded-md text-base" disabled={!val.trim() || save.isPending}
               onClick={() => t.type === "open" && !reveal ? setReveal(true) : send()}>
               {save.isPending ? "Saglabā…" : t.type === "open" && !reveal ? "Rādīt risinājumu" : "Pārbaudīt"}
             </Button>
           </div>
         </div>
       ) : (
-        <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} transition={{ type: "spring", damping: 26, stiffness: 260 }}
-          className={`fixed inset-x-0 bottom-0 max-h-[70vh] overflow-y-auto rounded-t-[24px] border-t-4 bg-card shadow-soft ${ok ? "border-success" : "border-destructive"}`}>
+        <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} transition={{ duration: 0.2, ease: "easeOut" }}
+          className={`fixed inset-x-0 bottom-0 max-h-[70vh] overflow-y-auto rounded-t-md border-t-2 bg-card ${ok ? "border-success" : "border-destructive"}`}>
           <div className="mx-auto max-w-2xl px-4 py-5">
             <div className={`flex items-center gap-2 text-lg font-bold ${ok ? "text-success" : "text-destructive"}`}>
-              {ok ? <Check /> : <X />} {ok ? `Pareizi! +${result.xpEarned} XP` : t.type === "open" ? `${result.pointsEarned}/${t.points} p.` : "Nepareizi"}
+              {ok ? <DrawCheck /> : <X />} {ok ? `Pareizi! +${result.xpEarned} XP` : t.type === "open" ? `${result.pointsEarned}/${t.points} p.` : "Nepareizi"}
             </div>
             {!ok && t.type !== "open" && <p className="mt-1 text-sm">Pareizā atbilde: <b>{t.answer}</b></p>}
             <p className="mt-3 text-sm">{t.explanation}</p>
             {t.type !== "open" && strings(t.steps).length > 0 && <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{strings(t.steps).map((s) => <li key={s}>{s}</li>)}</ol>}
-            {!ok && <Button variant="outline" size="sm" className="mt-3 rounded-full" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: val } })}>
+            {!ok && <Button variant="outline" size="sm" className="mt-3 rounded-md" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: val } })}>
               <Sparkles /> {explain.isPending ? "Domā…" : "Paskaidro vēlreiz"}</Button>}
-            {explain.data && <div className="mt-3 whitespace-pre-line rounded-xl bg-primary-soft p-3 text-sm">{explain.data.text}</div>}
+            {explain.data && <div className="mt-3 whitespace-pre-line rounded-sm border border-teal bg-teal-soft p-3 text-sm">{explain.data.text}</div>}
             {explain.isError && <p role="alert" className="mt-2 text-sm text-destructive">{explain.error.message}</p>}
-            <Button variant="cta" size="lg" className="mt-5 h-12 w-full rounded-full text-base" onClick={() => onNext(result)}>Tālāk</Button>
+            <Button variant="cta" size="lg" className="mt-5 h-12 w-full rounded-md text-base" onClick={() => onNext(result)}>Tālāk</Button>
           </div>
         </motion.div>
       )}
@@ -266,7 +256,7 @@ function Essay() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="card-surface p-6">
-        <div className="text-xs font-semibold uppercase tracking-wider text-primary">Latviešu valoda · Augstākais</div>
+        <div className="text-xs font-semibold uppercase tracking-wider text-primary-strong">Latviešu valoda · Augstākais</div>
         <h2 className="mt-2 text-lg font-bold">„Vai tehnoloģijas tuvina vai attālina cilvēkus?”</h2>
         <p className="mt-1 text-sm text-muted-foreground">Uzraksti argumentētu eseju (200–250 vārdi).</p>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={14}
@@ -280,21 +270,21 @@ function Essay() {
 
       <aside className="card-surface h-fit p-5 lg:sticky lg:top-24">
         <div className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-primary-foreground"><Bot className="h-5 w-5" /></span>
+          <span className="grid h-9 w-9 place-items-center rounded-md bg-brand text-primary-foreground"><Bot className="h-5 w-5" /></span>
           <div><div className="font-semibold">AI pasniedzējs</div><div className="text-xs text-muted-foreground">VISC kritēriji</div></div>
         </div>
         {!result ? (
-          <p className="mt-4 rounded-xl bg-primary-soft p-4 text-sm">Uzraksti eseju un iesniedz — es novērtēšu to pēc oficiālajiem VISC kritērijiem.</p>
+          <p className="mt-4 rounded-sm border border-teal bg-teal-soft p-4 text-sm">Uzraksti eseju un iesniedz — es novērtēšu to pēc oficiālajiem VISC kritērijiem.</p>
         ) : (
           <div className="mt-4 space-y-4">
             <div className="rounded-xl bg-brand p-4 text-primary-foreground">
               <div className="text-xs font-semibold">Kopā</div>
-              <div className="font-display text-3xl font-bold">{total} / 25</div>
+              <div className="font-mono text-3xl font-bold tabular-nums">{total} / 25</div>
             </div>
             {result.scores.map((s) => (
               <div key={s.label} className="text-sm">
-                <div className="mb-1 flex justify-between"><span>{s.label}</span><b>{s.got}/{s.max}</b></div>
-                <div className="h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-accent" style={{ width: `${(s.got / s.max) * 100}%` }} /></div>
+                <div className="mb-1 flex justify-between"><span>{s.label}</span><b className="font-mono">{s.got}/{s.max}</b></div>
+                <Squares pct={(s.got / s.max) * 100} cells={s.max} label={`${s.label}: ${s.got} no ${s.max}`} />
               </div>
             ))}
             <p className="rounded-xl bg-muted p-3 text-sm">{result.note}</p>
@@ -323,7 +313,7 @@ function Cards() {
           {done ? (
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="card-surface grid h-full place-items-center p-6 text-center">
               <div>
-                <div className="font-display text-4xl font-bold">{known}/{flashcards.length}</div>
+                <div className="font-mono text-4xl font-bold tabular-nums">{known}/{flashcards.length}</div>
                 <p className="mt-2 text-muted-foreground">+{known * 10} XP nopelnīti!</p>
                 <Button variant="cta" className="mt-6" onClick={() => { setI(0); setKnown(0); }}><RotateCcw /> Vēlreiz</Button>
               </div>
@@ -337,8 +327,8 @@ function Cards() {
       </div>
       {!done && (
         <div className="mt-6 flex justify-center gap-6">
-          <button onClick={() => swipe(false)} className="grid h-14 w-14 place-items-center rounded-full border-2 border-destructive text-destructive"><X /></button>
-          <button onClick={() => swipe(true)} className="grid h-14 w-14 place-items-center rounded-full border-2 border-success text-success"><Check /></button>
+          <button onClick={() => swipe(false)} className="grid h-14 w-14 place-items-center rounded-md border-2 border-destructive text-destructive"><X /></button>
+          <button onClick={() => swipe(true)} className="grid h-14 w-14 place-items-center rounded-md border-2 border-success text-success"><Check /></button>
         </div>
       )}
     </div>
@@ -365,8 +355,8 @@ function SwipeCard({ card, top, onSwipe }: { card: (typeof flashcards)[0]; top: 
       onClick={() => setFlip((f) => !f)}>
       <motion.span style={{ opacity: yes }} className="absolute left-5 top-5 rounded-lg border-2 border-success px-2 font-bold text-success">ZINU</motion.span>
       <motion.span style={{ opacity: no }} className="absolute right-5 top-5 rounded-lg border-2 border-destructive px-2 font-bold text-destructive">NEZINU</motion.span>
-      <span className="text-xs font-semibold uppercase tracking-wider text-primary">{card.subject}</span>
-      <div className="mt-4 font-display text-2xl font-bold">{flip ? card.back : card.front}</div>
+      <span className="text-xs font-semibold uppercase tracking-wider text-primary-strong">{card.subject}</span>
+      <div className="mt-4 font-mono text-2xl font-bold tabular-nums">{flip ? card.back : card.front}</div>
       <span className="mt-6 text-xs text-muted-foreground">{flip ? "Atbilde" : "Pieskaries, lai apgrieztu"}</span>
     </motion.div>
   );

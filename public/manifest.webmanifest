@@ -4,7 +4,7 @@
   "lang": "lv",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#00CED1",
+  "background_color": "#FBF8F3",
+  "theme_color": "#F2662B",
   "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
 }

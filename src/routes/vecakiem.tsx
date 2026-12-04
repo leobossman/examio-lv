@@ -40,7 +40,7 @@ function Parents() {
           ["XP", String(data.profile.xp)],
           ["Dienu sērija", String(data.profile.streak)],
         ].map(([l, v]) => (
-          <div key={l} className="card-surface p-5"><div className="text-sm text-muted-foreground">{l}</div><div className="mt-1 font-display text-2xl font-bold">{v}</div></div>
+          <div key={l} className="card-surface p-5"><div className="text-sm text-muted-foreground">{l}</div><div className="mt-1 font-mono text-2xl font-bold tabular-nums">{v}</div></div>
         ))}
       </div>
       {!stats.count ? <p className="mt-6 text-muted-foreground">Atrisini pirmos uzdevumus</p> : <div className="mt-6 grid gap-6 lg:grid-cols-2">

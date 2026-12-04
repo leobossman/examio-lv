@@ -5,14 +5,15 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-sm: 4px;
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -30,12 +31,15 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
   --color-success: var(--success);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-grid: var(--grid);
   --color-ink: var(--ink);
   --color-ink-card: var(--ink-card);
   --color-ink-foreground: var(--ink-foreground);
@@ -47,69 +51,84 @@
   --color-chart-5: var(--chart-5);
 }
 
+/* "Eksāmena lapa": paper, ink, red pen. All text pairs checked for WCAG AA. */
 :root {
-  --radius: 1rem;
-  /* warm white bg, ink #0F2A3A */
-  --background: oklch(0.985 0.008 80);
-  --foreground: oklch(0.27 0.045 230);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.27 0.045 230);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.27 0.045 230);
-  /* Turquoise #0FB5A8 */
-  --primary: oklch(0.69 0.12 183);
-  --primary-foreground: oklch(0.2 0.04 230);
-  --primary-strong: oklch(0.5 0.1 185);
-  --primary-soft: oklch(0.95 0.035 183);
-  --secondary: oklch(0.96 0.01 80);
-  --secondary-foreground: oklch(0.27 0.045 230);
-  --muted: oklch(0.955 0.01 80);
-  --muted-foreground: oklch(0.47 0.03 230);
-  /* Sunset orange #FF7A3D — only main CTAs */
-  --accent: oklch(0.72 0.18 45);
-  --accent-foreground: oklch(0.2 0.04 230);
-  --accent-soft: oklch(0.95 0.04 50);
-  --success: oklch(0.55 0.14 150);
-  --destructive: oklch(0.55 0.21 25);
+  --radius: 6px;
+  --background: oklch(0.98 0.007 81); /* paper #FBF8F3 */
+  --foreground: oklch(0.226 0.014 292); /* ink #1C1B22 */
+  --card: oklch(0.994 0.006 85);
+  --card-foreground: oklch(0.226 0.014 292);
+  --popover: oklch(0.994 0.006 85);
+  --popover-foreground: oklch(0.226 0.014 292);
+  --primary: oklch(0.678 0.186 41); /* sunset orange #F2662B: CTA, progress, streak */
+  --primary-foreground: oklch(0.226 0.014 292);
+  --primary-strong: oklch(0.516 0.153 39); /* orange for text */
+  --primary-soft: oklch(0.944 0.026 51);
+  --secondary: oklch(0.951 0.013 82);
+  --secondary-foreground: oklch(0.226 0.014 292);
+  --muted: oklch(0.951 0.013 82);
+  --muted-foreground: oklch(0.516 0.019 310); /* #6B6570 */
+  --accent: oklch(0.678 0.186 41);
+  --accent-foreground: oklch(0.226 0.014 292);
+  --accent-soft: oklch(0.944 0.026 51);
+  --teal: oklch(0.661 0.112 189); /* #14A8A0: correct answers, AI helper */
+  --teal-soft: oklch(0.944 0.023 187);
+  --success: oklch(0.49 0.082 189); /* teal for text */
+  --destructive: oklch(0.571 0.209 21); /* pen red #D7263D */
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.91 0.012 80);
-  --input: oklch(0.91 0.012 80);
-  --ring: oklch(0.69 0.12 183);
-  --ink: oklch(0.2 0.04 230);
-  --ink-card: oklch(0.25 0.04 230);
-  --ink-foreground: oklch(0.97 0.005 80);
-  --ink-muted: oklch(0.7 0.02 220);
-  --chart-1: oklch(0.69 0.12 183);
-  --chart-2: oklch(0.72 0.18 45);
-  --chart-3: oklch(0.6 0.14 150);
-  --chart-4: oklch(0.8 0.15 85);
-  --chart-5: oklch(0.5 0.08 230);
-  --shadow-soft: 0 1px 2px oklch(0.27 0.045 230 / 4%), 0 12px 32px -16px oklch(0.27 0.045 230 / 14%);
-  --shadow-glow: 0 0 0 1px oklch(0.69 0.12 183 / 60%), 0 0 40px -4px oklch(0.69 0.12 183 / 50%);
-  --shadow-cta: 0 10px 24px -10px oklch(0.72 0.18 45 / 60%);
-  --gradient-brand: linear-gradient(135deg, oklch(0.69 0.12 183), oklch(0.62 0.11 200));
-  --gradient-fire: linear-gradient(135deg, oklch(0.72 0.18 45), oklch(0.78 0.15 60));
+  --border: oklch(0.87 0.025 81);
+  --input: oklch(0.87 0.025 81);
+  --ring: oklch(0.516 0.153 39);
+  --grid: oklch(0.927 0.018 81); /* #EDE6DA */
+  --ink: oklch(0.226 0.014 292);
+  --ink-card: oklch(0.265 0.015 291);
+  --ink-foreground: oklch(0.951 0.013 82);
+  --ink-muted: oklch(0.76 0.016 316);
+  --chart-1: oklch(0.678 0.186 41);
+  --chart-2: oklch(0.661 0.112 189);
+  --chart-3: oklch(0.571 0.209 21);
+  --chart-4: oklch(0.491 0.073 73);
+  --chart-5: oklch(0.456 0.103 294);
+  /* notebook cover stripes */
+  --cover-1: oklch(0.467 0.089 250);
+  --cover-2: oklch(0.468 0.114 356);
+  --cover-3: oklch(0.532 0.105 136);
+  --cover-4: oklch(0.491 0.073 73);
+  --cover-5: oklch(0.456 0.103 294);
+  --cover-6: oklch(0.533 0.073 193);
 }
 
 .dark {
-  --background: oklch(0.18 0.025 235);
-  --foreground: oklch(0.95 0.008 80);
-  --card: oklch(0.23 0.028 235);
-  --card-foreground: oklch(0.95 0.008 80);
-  --popover: oklch(0.23 0.028 235);
-  --popover-foreground: oklch(0.95 0.008 80);
-  --primary: oklch(0.76 0.13 183);
-  --primary-strong: oklch(0.8 0.13 183);
-  --primary-soft: oklch(0.32 0.05 190);
-  --secondary: oklch(0.28 0.025 235);
-  --secondary-foreground: oklch(0.95 0.008 80);
-  --muted: oklch(0.28 0.025 235);
-  --muted-foreground: oklch(0.74 0.02 220);
-  --accent: oklch(0.75 0.17 47);
-  --accent-soft: oklch(0.33 0.07 45);
-  --border: oklch(0.33 0.025 235);
-  --input: oklch(0.33 0.025 235);
-  --shadow-soft: 0 1px 2px oklch(0 0 0 / 30%), 0 12px 32px -16px oklch(0 0 0 / 50%);
+  --background: oklch(0.226 0.014 292);
+  --foreground: oklch(0.951 0.013 82);
+  --card: oklch(0.265 0.015 291);
+  --card-foreground: oklch(0.951 0.013 82);
+  --popover: oklch(0.265 0.015 291);
+  --popover-foreground: oklch(0.951 0.013 82);
+  --primary: oklch(0.74 0.144 44);
+  --primary-strong: oklch(0.74 0.144 44);
+  --primary-soft: oklch(0.308 0.046 45);
+  --secondary: oklch(0.29 0.016 290);
+  --secondary-foreground: oklch(0.951 0.013 82);
+  --muted: oklch(0.29 0.016 290);
+  --muted-foreground: oklch(0.76 0.016 316);
+  --accent: oklch(0.74 0.144 44);
+  --accent-soft: oklch(0.308 0.046 45);
+  --teal: oklch(0.777 0.121 189);
+  --teal-soft: oklch(0.326 0.041 193);
+  --success: oklch(0.777 0.121 189);
+  --destructive: oklch(0.715 0.18 16);
+  --destructive-foreground: oklch(0.226 0.014 292);
+  --border: oklch(0.351 0.019 294);
+  --input: oklch(0.351 0.019 294);
+  --ring: oklch(0.74 0.144 44);
+  --grid: oklch(0.299 0.018 294);
+  --cover-1: oklch(0.65 0.1 250);
+  --cover-2: oklch(0.65 0.12 356);
+  --cover-3: oklch(0.7 0.11 136);
+  --cover-4: oklch(0.68 0.08 73);
+  --cover-5: oklch(0.65 0.11 294);
+  --cover-6: oklch(0.7 0.08 193);
 }
 
 @media print {
@@ -124,17 +143,39 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
-  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+  .lucide { stroke-width: 1.5; }
 }
 
-@utility shadow-soft { box-shadow: var(--shadow-soft); }
-@utility shadow-glow { box-shadow: var(--shadow-glow); }
-@utility shadow-cta { box-shadow: var(--shadow-cta); }
-@utility bg-brand { background-image: var(--gradient-brand); }
-@utility bg-fire { background-image: var(--gradient-fire); }
+/* Flat style: thin lines instead of shadows and gradients. */
+@utility shadow-soft { box-shadow: none; }
+@utility shadow-cta { box-shadow: none; }
+@utility shadow-glow { box-shadow: 0 0 0 2px var(--teal); }
+@utility bg-brand { background-color: var(--teal); }
+@utility bg-fire { background-color: var(--primary); }
 @utility card-surface {
   background: var(--color-card);
   border: 1px solid var(--color-border);
-  border-radius: 20px;
-  box-shadow: var(--shadow-soft);
+  border-radius: var(--radius);
+}
+/* squared notebook paper, for task areas only */
+@utility paper-grid {
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+/* pen stroke that draws itself; paths need pathLength="1" */
+@utility draw-in {
+  & path { stroke-dasharray: 1; animation: draw-in 220ms ease-out both; }
+}
+@utility page-turn {
+  transform-origin: left center;
+  animation: page-turn 220ms ease-out both;
+}
+@keyframes draw-in { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes page-turn {
+  from { opacity: 0; transform: perspective(1200px) rotateY(-14deg); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draw-in path, .page-turn { animation: none; }
 }

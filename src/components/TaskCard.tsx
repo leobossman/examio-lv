@@ -5,6 +5,7 @@ import { RotateCcw, Mic, Sparkles } from "lucide-react";
 import { strings, type LearningTask, type AttemptResult } from "@/lib/learning";
 import { saveAttempt, explainTask } from "@/lib/learning.functions";
 import { Button } from "@/components/ui/button";
+import { Choices, TaskSheet } from "@/components/exam-ui";
 
 export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
   const [val, setVal] = useState("");
@@ -20,7 +21,7 @@ export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
   const begin = () => { if (started === null) setStarted(Date.now()); };
   const save = () => mutation.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.max(0, Math.round((Date.now() - (started ?? Date.now())) / 1000))), ...(t.type === "open" ? { selfPoints } : {}) } });
   const ok = result?.correct ?? false;
-  const label = `${t.exam_part ? `${t.exam_part}. daļa · ` : ""}${t.type === "mc" ? "Izvēle" : t.type === "short" ? "Īsā atbilde" : `${t.points} p.`}`;
+
   const speak = () => {
     begin();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,17 +32,10 @@ export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
     r.onend = () => setMic(false); setMic(true); r.start();
   };
   return (
-    <div className="card-surface p-5">
-      <div className="text-xs font-semibold uppercase tracking-wider text-primary">{n}. uzdevums · {label}</div>
-      <p className="mt-2 font-medium">{t.question}</p>
-      {t.type === "mc" && (
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {strings(t.options).map((o) => {
-            const st = checked && o === t.answer ? "border-success bg-success/10" : checked && o === val ? "border-destructive bg-destructive/10" : val === o ? "border-primary bg-primary-soft" : "";
-            return <button key={o} disabled={checked || mutation.isPending} onClick={() => { begin(); setVal(o); }} className={`rounded-xl border p-3 text-left text-sm ${st}`}>{o}</button>;
-          })}
-        </div>
-      )}
+    <TaskSheet n={n} points={t.points} part={t.exam_part} extra={t.subject}>
+      <p className="mt-2 whitespace-pre-line font-medium">{t.question}</p>
+      {t.type === "mc" && <Choices className="mt-4 sm:grid-cols-2" options={strings(t.options)} value={val} disabled={checked || mutation.isPending}
+        onPick={(o) => { begin(); setVal(o); }} correct={checked ? t.answer : null} />}
       {t.type === "short" && (
         <input value={val} disabled={checked || mutation.isPending} onFocus={begin} onChange={(e) => setVal(e.target.value)} placeholder="Tava atbilde"
           className="mt-3 w-full rounded-xl border bg-background p-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
@@ -63,7 +57,7 @@ export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
         {result && !result.correct && <Button variant="outline" size="sm" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: val } })}><Sparkles /> {explain.isPending ? "Domā…" : "Paskaidro vēlreiz"}</Button>}
         {mutation.isError && <p role="alert" className="text-sm text-destructive">{mutation.error.message}</p>}
       </div>
-      {explain.data && <div className="mt-3 whitespace-pre-line rounded-xl border border-primary bg-primary-soft p-3 text-sm">{explain.data.text}</div>}
+      {explain.data && <div className="mt-3 whitespace-pre-line rounded-sm border border-teal bg-teal-soft p-3 text-sm">{explain.data.text}</div>}
       {explain.isError && <p role="alert" className="mt-2 text-sm text-destructive">{explain.error.message}</p>}
       {checked && (
         <div className="mt-3 rounded-xl bg-muted p-3 text-sm">
@@ -76,7 +70,7 @@ export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
           </div>}
         </div>
       )}
-    </div>
+    </TaskSheet>
   );
 }
 

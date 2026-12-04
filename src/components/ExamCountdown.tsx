@@ -21,11 +21,11 @@ export function ExamCountdown({ exams }: { exams: Exam[] }) {
   const hours = Math.floor((diff % 86_400_000) / 3_600_000);
 
   return (
-    <section className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl bg-fire p-5 text-accent-foreground shadow-cta">
-      <AlarmClock className="h-10 w-10 shrink-0 animate-pulse" />
+    <section className="mb-6 flex flex-wrap items-center gap-4 rounded-md border border-foreground bg-fire p-5 text-accent-foreground">
+      <AlarmClock className="h-10 w-10 shrink-0" />
       <div className="flex-1">
         <div className="text-sm font-semibold opacity-90">Līdz eksāmenam {subjectLocative(next.subject)}</div>
-        <div className="font-display text-2xl font-bold md:text-3xl">{now === null ? "…" : `${days} dienas ${hours}h`}</div>
+        <div className="font-mono text-2xl font-bold tabular-nums md:text-3xl">{now === null ? "…" : `${days} dienas ${hours}h`}</div>
       </div>
       <div className="text-sm font-medium opacity-90">{next.date.toLocaleDateString("lv-LV", { day: "numeric", month: "long", year: "numeric" })}</div>
     </section>

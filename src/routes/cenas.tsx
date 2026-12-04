@@ -30,7 +30,7 @@ function Pricing() {
       <div className="mx-auto max-w-6xl">
         <Link to="/" className="text-sm text-ink-muted hover:text-ink-foreground">← Atpakaļ</Link>
         <div className="mt-6 text-center">
-          <h1 className="text-3xl font-bold md:text-5xl">Izvēlies savu <span className="text-primary">tempu</span></h1>
+          <h1 className="text-3xl font-bold md:text-5xl">Izvēlies savu <span className="text-primary-strong">tempu</span></h1>
           <p className="mt-3 text-ink-muted">Gada plānā ietaupi 2 mēnešus.</p>
           <div className="mt-8 inline-flex rounded-xl bg-ink-card p-1 text-sm">
             {[false, true].map((y) => (
@@ -44,15 +44,15 @@ function Pricing() {
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {plans.map((p) => (
             <div key={p.name} className={`relative rounded-3xl bg-ink-card p-8 ${p.glow ? "shadow-glow md:-translate-y-3" : "border border-ink-muted/20"}`}>
-              {p.glow && <span className="absolute -top-3 left-8 rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">Populārākais</span>}
-              <div className="text-sm font-semibold text-primary">{p.tag}</div>
+              {p.glow && <span className="absolute -top-3 left-8 rounded-md bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">Populārākais</span>}
+              <div className="text-sm font-semibold text-primary-strong">{p.tag}</div>
               <h2 className="mt-1 text-2xl font-bold">{p.name}</h2>
               <div className="mt-6 flex items-baseline gap-1">
-                <span className="font-display text-4xl font-bold">{yearly ? p.m * 10 : p.m} €</span>
+                <span className="font-mono text-4xl font-bold tabular-nums">{yearly ? p.m * 10 : p.m} €</span>
                 <span className="text-ink-muted">/{yearly ? "gadā" : "mēn"}</span>
               </div>
               <ul className="mt-6 space-y-3 text-sm">
-                {p.feats.map((f) => <li key={f} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary" />{f}</li>)}
+                {p.feats.map((f) => <li key={f} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary-strong" />{f}</li>)}
               </ul>
               <Button variant={p.glow ? "cta" : "outline"} className={`mt-8 w-full ${p.glow ? "" : "border-ink-muted/30 bg-transparent text-ink-foreground hover:bg-ink"}`}>
                 {p.m === 0 ? "Sākt bez maksas" : "Izvēlēties"}

@@ -37,3 +37,4 @@ use the editor.
 - Simulator parts use exam_part rather than difficulty; starting_difficulty only prioritizes initial study tasks so CE structure stays independent of difficulty.
 - Onboarding diagnostics persist ten server-selected mc/short task IDs in owner-readable diagnostic_runs and grade them server-side before completing onboarding; this prevents client-supplied scores.
 - Attempt and duel grading share public.normalize_answer; simulator grading uses normalizeGradedAnswer with matching numeric formatting rules, while diagnostic normAnswer stays unchanged to keep this grading change scoped.
+- Exam-sheet visuals (task sheet, lettered choices, square progress, stamps, pen marks, notebook covers) come only from src/components/exam-ui.tsx and tokens in src/styles.css, so pages never restyle these by hand.

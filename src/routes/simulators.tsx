@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Clock, Flag, X, Bot, Sparkles } from "lucide-react";
+import { Flag, X, Bot, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LearningBoundary, SignInToStudy } from "@/components/LearningBoundary";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,7 @@ import { strings } from "@/lib/learning";
 import { explainTask } from "@/lib/learning.functions";
 import { getSimulatorTasks, submitSimulator } from "@/lib/simulator.functions";
 import type { SimTask, SimAnswer } from "@/lib/simulator";
+import { Choices, GradeMark, Squares, TaskSheet, levelLabel } from "@/components/exam-ui";
 
 export const Route = createFileRoute("/simulators")({
   head: () => ({
@@ -73,17 +74,17 @@ function Sim() {
     return (
       <div className="grid min-h-screen place-items-center bg-background p-6">
         <div className="card-surface w-full max-w-lg p-8 text-center">
-          <Clock className="mx-auto h-10 w-10 text-primary" />
-          <h1 className="mt-4 text-2xl font-bold">CE simulators</h1>
+          <p className="font-mono text-xs font-medium uppercase tracking-widest text-muted-foreground">Valsts pārbaudes darbs</p>
+          <h1 className="mt-2 text-2xl font-semibold">CE simulators</h1>
           <p className="mt-2 text-muted-foreground">180 minūtes · 3 CE daļas · līdz 10 uzdevumiem katrā. Izvēlies eksāmenu no sava profila.</p>
           <div className="mt-6 grid gap-2 text-left">
             {exams.map((e) => (
-              <button key={e.subject} onClick={() => setExam(e)} className={`rounded-xl border p-3 text-sm ${exam?.subject === e.subject ? "border-primary bg-primary-soft" : "bg-card"}`}>
+              <button key={e.subject} onClick={() => setExam(e)} aria-pressed={exam?.subject === e.subject} className={`rounded-md border p-3 text-sm transition-colors duration-150 ${exam?.subject === e.subject ? "border-foreground bg-primary-soft" : "bg-card"}`}>
                 <div className="font-semibold">{e.subject}</div><div className="text-xs text-muted-foreground">{e.level}</div>
               </button>
             ))}
           </div>
-          {empty && <p className="mt-4 text-sm text-accent">Šim priekšmetam vēl nav apstiprinātu uzdevumu.</p>}
+          {empty && <p className="mt-4 text-sm text-primary-strong">Šim priekšmetam vēl nav apstiprinātu uzdevumu.</p>}
           {(start.error || finishM.error) && <p className="mt-4 text-sm text-destructive">{(start.error ?? finishM.error)?.message}</p>}
           <div className="mt-6 flex justify-center gap-3">
             <Button asChild variant="outline"><Link to="/">Atpakaļ</Link></Button>
@@ -97,18 +98,23 @@ function Sim() {
   const list = tasks?.[part] ?? [];
   return (
     <div className="min-h-screen bg-background">
-      <header className="flex items-center justify-between border-b bg-card px-6 py-3">
-        <div className="text-sm font-semibold">{exam?.subject} CE · {exam?.level}</div>
-        <div className={`font-display text-xl font-bold ${left < 900 ? "text-accent" : ""}`}>{fmt(left)}</div>
-        <div className="flex gap-2">
-          <Button variant="cta" size="sm" onClick={finish}><Flag /> Iesniegt</Button>
-          <Button variant="ghost" size="icon" onClick={finish} aria-label="Iziet"><X /></Button>
+      <header className="sticky top-0 z-10 border-b-2 border-foreground bg-card px-4 py-3 md:px-6">
+        <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <div className="min-w-0">
+            <div className="font-mono text-[11px] font-medium uppercase tracking-widest text-muted-foreground">Valsts pārbaudes darbs</div>
+            <div className="truncate font-display font-semibold">{exam?.subject} · {exam ? levelLabel(exam.level) : ""}</div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span role="timer" className={`font-mono text-xl font-bold tabular-nums ${left < 900 ? "text-destructive" : ""}`}>{fmt(left)}</span>
+            <Button variant="cta" size="sm" onClick={finish}><Flag /> Iesniegt</Button>
+            <Button variant="ghost" size="icon" onClick={finish} aria-label="Iziet"><X /></Button>
+          </div>
         </div>
       </header>
       <div className="mx-auto grid max-w-5xl gap-6 p-6 md:grid-cols-[200px_1fr]">
         <nav className="space-y-2">
           {PARTS.map((p, i) => (
-            <button key={p.name} onClick={() => setPart(i)} className={`w-full rounded-xl border p-3 text-left text-sm ${i === part ? "border-primary bg-primary-soft" : "bg-card"}`}>
+            <button key={p.name} onClick={() => setPart(i)} aria-pressed={i === part} className={`w-full rounded-md border p-3 text-left text-sm transition-colors duration-150 ${i === part ? "border-foreground bg-primary-soft" : "bg-card"}`}>
               <div className="font-semibold">{p.name}</div><div className="text-xs text-muted-foreground">{p.desc} · {tasks?.[i]?.length ?? 0} uzd.</div>
             </button>
           ))}
@@ -118,21 +124,18 @@ function Sim() {
           {list.map((t, i) => {
             const a = answers[t.id]; const opts = strings(t.options);
             return (
-              <div key={t.id} className="card-surface p-5">
-                <div className="text-xs font-semibold text-muted-foreground">{i + 1}. uzdevums · {t.topic} · {t.points} p.</div>
-                <div className="mt-1 whitespace-pre-line font-medium">{t.question}</div>
+              <TaskSheet key={t.id} n={i + 1} points={t.points} part={part + 1} extra={t.topic}>
+                <div className="mt-2 whitespace-pre-line font-medium">{t.question}</div>
                 {t.type === "mc" && opts.length ? (
-                  <div className="mt-3 grid gap-2">{opts.map((o) => (
-                    <button key={o} onClick={() => set(t, { answer: o })} className={`rounded-lg border p-3 text-left text-sm ${a?.answer === o ? "border-primary bg-primary-soft" : "bg-background"}`}>{o}</button>
-                  ))}</div>
+                  <Choices className="mt-4" options={opts} value={a?.answer} onPick={(o) => set(t, { answer: o })} />
                 ) : (
-                  <textarea rows={t.type === "open" ? 5 : 2} value={a?.answer ?? ""} onChange={(e) => set(t, { answer: e.target.value })} className="mt-3 w-full rounded-lg border bg-background p-3 outline-none focus:ring-2 focus:ring-ring" placeholder="Tava atbilde…" />
+                  <textarea aria-label="Tava atbilde" rows={t.type === "open" ? 5 : 2} value={a?.answer ?? ""} onChange={(e) => set(t, { answer: e.target.value })} className="mt-4 w-full rounded-md border bg-card p-3 outline-hidden focus:border-foreground" placeholder="Tava atbilde…" />
                 )}
                 {t.type === "open" && <label className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">Pašvērtējums:
                   <select value={a?.selfPoints ?? 0} onChange={(e) => set(t, { selfPoints: Number(e.target.value) })} className="rounded-lg border bg-background p-1">
                     {Array.from({ length: t.points + 1 }, (_, p) => <option key={p} value={p}>{p} no {t.points} p.</option>)}
                   </select></label>}
-              </div>
+              </TaskSheet>
             );
           })}
         </div>
@@ -151,16 +154,16 @@ function Results({ result, exam, onAgain }: { result: Result; exam: Exam; onAgai
       <div className="mx-auto max-w-2xl space-y-6">
         <div className="card-surface p-8 text-center">
           <p className="text-sm font-semibold text-primary-strong">{exam.subject} · {exam.level}</p>
-          <div className="mt-2 font-display text-6xl font-bold">{result.score}%</div>
+          <GradeMark className="mt-4 h-28 w-28 text-3xl">{result.score}%</GradeMark>
           <p className="mt-1 text-muted-foreground">Kopējais rezultāts · {fmt(total)}</p>
         </div>
         <div className="card-surface p-6">
-          <div className="flex items-center gap-2 font-semibold text-primary"><Bot className="h-5 w-5" /> Rezultāts pa daļām</div>
+          <div className="flex items-center gap-2 font-semibold text-primary-strong"><Bot className="h-5 w-5" /> Rezultāts pa daļām</div>
           <div className="mt-4 space-y-4">
             {PARTS.map((p, i) => (
               <div key={p.name} className="text-sm">
-                <div className="mb-1 flex justify-between"><span>{p.name} · {fmt(result.seconds[i] ?? 0)}</span><b>{result.partScores[i] ?? 0}%</b></div>
-                <div className="h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-primary" style={{ width: `${result.partScores[i] ?? 0}%` }} /></div>
+                <div className="mb-2 flex justify-between font-mono"><span>{p.name} · {fmt(result.seconds[i] ?? 0)}</span><b>{result.partScores[i] ?? 0}%</b></div>
+                <Squares pct={result.partScores[i] ?? 0} label={`${p.name}: ${result.partScores[i] ?? 0}%`} />
               </div>
             ))}
           </div>
@@ -174,7 +177,7 @@ function Results({ result, exam, onAgain }: { result: Result; exam: Exam; onAgai
                 <div className="whitespace-pre-line font-medium">{x.question}</div>
                 <div className="mt-2 text-muted-foreground">Tava atbilde: {x.answer || "(nav)"}</div>
                 <div className="text-muted-foreground">Pareizā atbilde: <b className="text-foreground">{x.correct}</b></div>
-                {texts[x.taskId] ? <p className="mt-3 whitespace-pre-line rounded-lg bg-primary-soft p-3">{texts[x.taskId]}</p> :
+                {texts[x.taskId] ? <p className="mt-3 whitespace-pre-line rounded-sm border border-teal bg-teal-soft p-3">{texts[x.taskId]}</p> :
                   <Button variant="outline" size="sm" className="mt-3" disabled={m.isPending && m.variables?.taskId === x.taskId} onClick={() => m.mutate({ taskId: x.taskId, answer: x.answer })}><Sparkles /> {m.isPending && m.variables?.taskId === x.taskId ? "Domā…" : "Paskaidro"}</Button>}
               </li>
             ))}

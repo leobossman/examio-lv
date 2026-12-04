@@ -33,12 +33,12 @@ function Plan() {
     <AppShell>
       <PageTitle title="Mans plāns" sub="Vājākās tēmas pēc pēdējiem 20 mēģinājumiem katrā tēmā" />
       <section className="card-surface mb-6 p-6">
-        <div className="flex items-center gap-2 text-sm font-semibold text-accent"><Target className="h-4 w-4" /> Vājākās tēmas</div>
+        <div className="flex items-center gap-2 text-sm font-semibold text-primary-strong"><Target className="h-4 w-4" /> Vājākās tēmas</div>
         {!weak.length ? <p className="mt-3 text-muted-foreground">Nav tēmu ar precizitāti zem 60%. Atrisini vairāk uzdevumu!</p> :
           <div className="mt-4 grid gap-3 sm:grid-cols-3">{weak.map(w => (
             <div key={w.topic} className="rounded-xl border border-accent p-4">
               <div className="font-semibold">{w.topic}</div>
-              <div className="mt-1 font-display text-2xl font-bold text-accent">{w.accuracy}%</div>
+              <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-primary-strong">{w.accuracy}%</div>
               <div className="text-xs text-muted-foreground">{w.count} mēģinājumi</div>
             </div>))}</div>}
       </section>
