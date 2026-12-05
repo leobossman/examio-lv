@@ -9,11 +9,11 @@ import { LearningBoundary, SignInToStudy } from "@/components/LearningBoundary";
 import { supabase } from "@/integrations/supabase/client";
 import { loadProfile, type Exam } from "@/lib/profile";
 
-import { strings } from "@/lib/learning";
 import { explainTask } from "@/lib/learning.functions";
 import { getSimulatorTasks, submitSimulator } from "@/lib/simulator.functions";
 import type { SimTask, SimAnswer } from "@/lib/simulator";
-import { Choices, GradeMark, Squares, TaskSheet, levelLabel } from "@/components/exam-ui";
+import { TaskInput } from "@/components/TaskInput";
+import { GradeMark, Squares, TaskSheet, levelLabel } from "@/components/exam-ui";
 
 export const Route = createFileRoute("/simulators")({
   head: () => ({
@@ -130,15 +130,11 @@ function Sim() {
         <div className="space-y-4">
           {!list.length && <p className="card-surface p-5 text-muted-foreground">Šajā daļā uzdevumu nav.</p>}
           {list.map((t, i) => {
-            const a = answers[t.id]; const opts = strings(t.options);
+            const a = answers[t.id];
             return (
-              <TaskSheet key={t.id} n={i + 1} points={t.points} part={part + 1} extra={t.topic}>
-                <div className="mt-2 whitespace-pre-line font-medium">{t.question}</div>
-                {t.type === "mc" && opts.length ? (
-                  <Choices className="mt-4" options={opts} value={a?.answer} onPick={(o) => set(t, { answer: o })} />
-                ) : (
-                  <textarea aria-label="Tava atbilde" rows={t.type === "open" ? 5 : 2} value={a?.answer ?? ""} onChange={(e) => set(t, { answer: e.target.value })} className="mt-4 w-full rounded-md border bg-card p-3 outline-hidden focus:border-foreground" placeholder="Tava atbilde…" />
-                )}
+              <TaskSheet key={t.id} n={i + 1} points={t.points} part={part + 1} extra={t.topic} type={t.type}>
+                {t.type !== "cloze" && <div className="mt-2 whitespace-pre-line font-medium">{t.question}</div>}
+                <TaskInput className="mt-4" preshuffled task={t} value={a?.answer ?? ""} onChange={(v) => set(t, { answer: v })} />
                 {t.type === "open" && <label className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">Pašvērtējums:
                   <select value={a?.selfPoints ?? 0} onChange={(e) => set(t, { selfPoints: Number(e.target.value) })} className="rounded-lg border bg-background p-1">
                     {Array.from({ length: t.points + 1 }, (_, p) => <option key={p} value={p}>{p} no {t.points} p.</option>)}
@@ -185,6 +181,7 @@ function Results({ result, exam, onAgain }: { result: Result; exam: Exam; onAgai
                 <div className="whitespace-pre-line font-medium">{x.question}</div>
                 <div className="mt-2 text-muted-foreground">Tava atbilde: {x.answer || "(nav)"}</div>
                 <div className="text-muted-foreground">Pareizā atbilde: <b className="text-foreground">{x.correct}</b></div>
+                {(x.partsTotal ?? 1) > 1 && <div className="font-mono text-xs text-muted-foreground">Pareizi {x.partsCorrect ?? 0} no {x.partsTotal}</div>}
                 {texts[x.taskId] ? <p className="mt-3 whitespace-pre-line rounded-sm border border-teal bg-teal-soft p-3">{texts[x.taskId]}</p> :
                   <Button variant="outline" size="sm" className="mt-3" disabled={m.isPending && m.variables?.taskId === x.taskId} onClick={() => m.mutate({ taskId: x.taskId, answer: x.answer })}><Sparkles /> {m.isPending && m.variables?.taskId === x.taskId ? "Domā…" : "Paskaidro"}</Button>}
               </li>

@@ -5,7 +5,9 @@ import { RotateCcw, Mic, Sparkles } from "lucide-react";
 import { strings, type LearningTask, type AttemptResult } from "@/lib/learning";
 import { saveAttempt, explainTask } from "@/lib/learning.functions";
 import { Button } from "@/components/ui/button";
-import { Choices, TaskSheet } from "@/components/exam-ui";
+import { TaskSheet } from "@/components/exam-ui";
+import { TaskInput } from "@/components/TaskInput";
+import { isComplete, readableAnswer } from "@/lib/answer-check";
 
 export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
   const [val, setVal] = useState("");
@@ -32,14 +34,10 @@ export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
     r.onend = () => setMic(false); setMic(true); r.start();
   };
   return (
-    <TaskSheet n={n} points={t.points} part={t.exam_part} extra={t.subject}>
-      <p className="mt-2 whitespace-pre-line font-medium">{t.question}</p>
-      {t.type === "mc" && <Choices className="mt-4 sm:grid-cols-2" options={strings(t.options)} value={val} disabled={checked || mutation.isPending}
-        onPick={(o) => { begin(); setVal(o); }} correct={checked ? t.answer : null} />}
-      {t.type === "short" && (
-        <input value={val} disabled={checked || mutation.isPending} onFocus={begin} onChange={(e) => setVal(e.target.value)} placeholder="Tava atbilde"
-          className="mt-3 w-full rounded-xl border bg-background p-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
-      )}
+    <TaskSheet n={n} points={t.points} part={t.exam_part} extra={t.subject} type={t.type}>
+      {t.type !== "cloze" && <p className="mt-2 whitespace-pre-line font-medium">{t.question}</p>}
+      {t.type !== "open" && <TaskInput className="mt-4 sm:grid-cols-2" task={t} value={val} disabled={checked || mutation.isPending}
+        onChange={(v) => { begin(); setVal(v); }} solution={checked ? t.answer : null} />}
       {t.type === "open" && (
         <div className="mt-3">
           <textarea value={val} disabled={!!result || mutation.isPending} onFocus={begin} onChange={(e) => setVal(e.target.value)} rows={4} placeholder="Pieraksti risinājumu…"
@@ -50,11 +48,11 @@ export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
         </div>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        {!checked ? <Button variant="cta" size="sm" disabled={!val.trim() || mutation.isPending} onClick={() => t.type === "open" ? setChecked(true) : save()}>
+        {!checked ? <Button variant="cta" size="sm" disabled={!isComplete(t, val) || mutation.isPending} onClick={() => t.type === "open" ? setChecked(true) : save()}>
           {mutation.isPending ? "Saglabā…" : t.type === "open" ? "Rādīt risinājumu" : "Pārbaudīt atbildi"}
         </Button> : !result?.correct && <Button variant="outline" size="sm" disabled={mutation.isPending} onClick={() => { setChecked(false); setResult(null); explain.reset(); setVal(""); setStarted(null); }}><RotateCcw /> Vēlreiz</Button>}
-        {result && <span className={`text-sm font-bold ${ok ? "text-success" : "text-destructive"}`}>{ok ? `Pareizi! +${result.xpEarned} XP` : t.type === "open" ? `${result.pointsEarned}/${t.points} p.` : `Nepareizi — pareizi: ${t.answer}`}</span>}
-        {result && !result.correct && <Button variant="outline" size="sm" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: val } })}><Sparkles /> {explain.isPending ? "Domā…" : "Paskaidro vēlreiz"}</Button>}
+        {result && <span className={`text-sm font-bold ${ok ? "text-success" : "text-destructive"}`}>{ok ? `Pareizi! +${result.xpEarned} XP` : t.type === "open" ? `${result.pointsEarned}/${t.points} p.` : `${result.pointsEarned ? `Daļēji pareizi · ${result.pointsEarned}/${t.points} p.` : "Nepareizi"} — pareizi: ${readableAnswer(t, t.answer)}`}</span>}
+        {result && !result.correct && <Button variant="outline" size="sm" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: readableAnswer(t, val) } })}><Sparkles /> {explain.isPending ? "Domā…" : "Paskaidro vēlreiz"}</Button>}
         {mutation.isError && <p role="alert" className="text-sm text-destructive">{mutation.error.message}</p>}
       </div>
       {explain.data && <div className="mt-3 whitespace-pre-line rounded-sm border border-teal bg-teal-soft p-3 text-sm">{explain.data.text}</div>}

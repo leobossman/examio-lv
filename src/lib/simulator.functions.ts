@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { gradeSimulator, pickParts } from './simulator';
+import { clientOptions } from './answer-check';
 import { eligibleTasks } from './task-access';
 import { examSelections } from './task-scope';
 import { taskLevelFor } from './exam-catalog';
@@ -12,7 +13,7 @@ export const getSimulatorTasks = createServerFn({ method: 'POST' }).middleware([
     const { tasks, profile } = await eligibleTasks(context);
     if (!examSelections(profile.exams).some(e => e.subject === data.subject && e.level === data.level)) throw new Error('Eksāmens nav izvēlēts profilā.');
     const rows = tasks.filter(t => t.subject === data.subject && t.level === taskLevelFor(profile.grade ?? '', data.level));
-    return pickParts(rows).map(part => part.map(({ id, topic, type, question, options, points, difficulty, exam_part }) => ({ id, topic, type, question, options, points, difficulty, exam_part })));
+    return pickParts(rows).map(part => part.map(({ id, topic, type, question, options, points, difficulty, exam_part }) => ({ id, topic, type, question, options: clientOptions({ type, question, options }), points, difficulty, exam_part })));
 
   });
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { AttemptResult } from './learning';
 import { eligibleTasks, eligibleTask } from './task-access';
+import { checkAnswer, earnedPoints, readableAnswer, typeLabel } from './answer-check';
 
 export const getLearning = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { tasks, profile } = await eligibleTasks(context);
@@ -21,9 +22,15 @@ export const getLearning = createServerFn({ method: 'POST' }).middleware([requir
 export const saveAttempt = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(z.object({ taskId: z.string().min(1), answer: z.string().trim().min(1).max(20000), seconds: z.number().int().min(0).max(10800), selfPoints: z.number().int().min(0).optional() }))
   .handler(async ({ data, context }) => {
-    if (!(await eligibleTask(context, data.taskId))) throw new Error('Uzdevums nav pieejams.');
+    const t = await eligibleTask(context, data.taskId);
+    if (!t) throw new Error('Uzdevums nav pieejams.');
+    let correct: boolean, points: number;
+    if (t.type === 'open') {
+      if (data.selfPoints === undefined || data.selfPoints > t.points) throw new Error('Norādi pašnovērtējumu.');
+      points = data.selfPoints; correct = points === t.points;
+    } else { const check = checkAnswer(t, data.answer); correct = check.correct; points = earnedPoints(t, check); }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const result = await supabaseAdmin.rpc('record_attempt', { p_user_id: context.userId, p_task_id: data.taskId, p_answer: data.answer, p_time_spent_sec: data.seconds, ...(data.selfPoints === undefined ? {} : { p_self_points: data.selfPoints }) });
+    const result = await supabaseAdmin.rpc('record_graded_attempt', { p_user_id: context.userId, p_task_id: t.id, p_time_spent_sec: data.seconds, p_correct: correct, p_points_earned: points });
     if (result.error) throw new Error('Neizdevās saglabāt mēģinājumu. Iespējams, uzdevums jau atrisināts.');
     return result.data as unknown as AttemptResult;
   });
@@ -34,9 +41,9 @@ export const explainTask = createServerFn({ method: 'POST' }).middleware([requir
     if (!t) throw new Error('Uzdevums nav pieejams.');
     const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
     const prompt = `Tu esi pacietīgs pasniedzējs. Skolēns kļūdījās. Izskaidro risinājumu vienkāršāk latviešu valodā, soli pa solim, īsi (līdz 150 vārdiem), bez LaTeX. Norādi, kur, iespējams, bija kļūda.
-Priekšmets: ${t.subject}. Tēma: ${t.topic}.
+Priekšmets: ${t.subject}. Tēma: ${t.topic}. Uzdevuma veids: ${typeLabel(t.type)}.
 Uzdevums: ${t.question}
-Pareizā atbilde: ${t.answer}
+Pareizā atbilde: ${readableAnswer(t, t.answer)}
 Esošais skaidrojums: ${t.explanation}
 Skolēna atbilde: ${data.answer || '(nav)'}`;
     try {

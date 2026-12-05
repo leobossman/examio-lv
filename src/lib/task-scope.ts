@@ -1,3 +1,4 @@
+import { isAutoGraded } from './answer-check';
 import { catalogFor, GRADES, taskLevelFor } from './exam-catalog';
 
 export type ExamSelection = { subject: string; level: string; year?: number };
@@ -14,11 +15,11 @@ export function matchesExam(task: { grades: string[]; subject: string; level?: s
   const cat = catalogFor(profile.grade);
   return examSelections(profile.exams).some(e => e.subject === task.subject && cat.subjects.includes(e.subject) && cat.levels.includes(e.level) && task.level === taskLevelFor(profile.grade ?? '', e.level));
 }
-/** Subjects with enough quick (mc/short) tasks for the 10-question diagnostic. */
+/** Subjects with enough auto-graded (everything except open) tasks for the 10-question diagnostic. */
 export const DIAGNOSTIC_SIZE = 10;
 export function diagnosticSubjects(tasks: { subject: string; type: string }[]): string[] {
   const counts = new Map<string, number>();
-  for (const t of tasks) if (t.type === 'mc' || t.type === 'short') counts.set(t.subject, (counts.get(t.subject) ?? 0) + 1);
+  for (const t of tasks) if (isAutoGraded(t.type)) counts.set(t.subject, (counts.get(t.subject) ?? 0) + 1);
   return [...counts].filter(([, n]) => n >= DIAGNOSTIC_SIZE).map(([s]) => s);
 }
 /** Default diagnostic bands: <40%, 40–79%, 80–100%. */

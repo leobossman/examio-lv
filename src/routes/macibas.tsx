@@ -14,8 +14,9 @@ import { Button } from "@/components/ui/button";
 import { flashcards } from "@/lib/data";
 import { FocusTimer } from "@/components/HeaderTools";
 import { examSelections } from "@/lib/task-scope";
-import { normalizeGradedAnswer } from "@/lib/simulator";
-import { Choices, Cover, DrawCheck, Squares, TaskSheet } from "@/components/exam-ui";
+import { checkAnswer, earnedPoints, isComplete, readableAnswer } from "@/lib/answer-check";
+import { TaskInput } from "@/components/TaskInput";
+import { Cover, DrawCheck, Squares, TaskSheet } from "@/components/exam-ui";
 
 type StudySearch = { prieksmets?: string; skats?: "eseja" | "kartites"; tema?: string };
 
@@ -217,8 +218,9 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
   const explain = useMutation({ mutationFn: useServerFn(explainTask) });
   const send = () => {
     if (practice) {
-      const correct = t.type === "open" ? selfPoints === t.points : normalizeGradedAnswer(val) === normalizeGradedAnswer(t.answer);
-      setResult({ id: "", correct, pointsEarned: t.type === "open" ? selfPoints : correct ? t.points : 0, xpEarned: 0 });
+      const check = checkAnswer(t, val);
+      const correct = t.type === "open" ? selfPoints === t.points : check.correct;
+      setResult({ id: "", correct, pointsEarned: t.type === "open" ? selfPoints : earnedPoints(t, check), xpEarned: 0 });
       return;
     }
     save.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.round((Date.now() - started) / 1000)), ...(t.type === "open" ? { selfPoints } : {}) } });
@@ -228,12 +230,9 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
     <>
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-2xl px-4 pb-72 pt-4">
-          <TaskSheet className="page-turn" n={n} points={t.points} part={t.exam_part} extra={subject}>
-            <p className="mt-3 whitespace-pre-line text-lg font-medium leading-relaxed">{t.question}</p>
-            {t.type === "mc" && <Choices className="mt-5" options={strings(t.options)} value={val} onPick={setVal}
-              disabled={!!result || save.isPending} correct={result ? t.answer : null} />}
-            {t.type === "short" && <input autoFocus aria-label="Tava atbilde" value={val} disabled={!!result} onChange={(e) => setVal(e.target.value)} placeholder="Tava atbilde"
-              className="mt-5 w-full rounded-md border bg-card p-3 font-mono text-lg outline-hidden focus:border-foreground" />}
+          <TaskSheet className="page-turn" n={n} points={t.points} part={t.exam_part} extra={subject} type={t.type}>
+            {t.type !== "cloze" && <p className="mt-3 whitespace-pre-line text-lg font-medium leading-relaxed">{t.question}</p>}
+            {t.type !== "open" && <TaskInput className="mt-5" autoFocus task={t} value={val} onChange={setVal} disabled={!!result || save.isPending} solution={result ? t.answer : null} />}
             {t.type === "open" && <textarea aria-label="Risinājums" value={val} disabled={reveal} onChange={(e) => setVal(e.target.value)} rows={6} placeholder="Pieraksti risinājumu…"
               className="mt-5 w-full resize-none rounded-md border bg-card p-3 outline-hidden focus:border-foreground" />}
           </TaskSheet>
@@ -252,7 +251,7 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
         <div className="border-t bg-card">
           <div className="mx-auto max-w-2xl px-4 py-4">
             {save.isError && <p role="alert" className="mb-2 text-sm text-destructive">{save.error.message}</p>}
-            <Button variant="cta" size="lg" className="h-12 w-full rounded-md text-base" disabled={!val.trim() || save.isPending}
+            <Button variant="cta" size="lg" className="h-12 w-full rounded-md text-base" disabled={!isComplete(t, val) || save.isPending}
               onClick={() => t.type === "open" && !reveal ? setReveal(true) : send()}>
               {save.isPending ? "Saglabā…" : t.type === "open" && !reveal ? "Rādīt risinājumu" : "Pārbaudīt"}
             </Button>
@@ -263,12 +262,12 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
           className={`fixed inset-x-0 bottom-0 max-h-[70vh] overflow-y-auto rounded-t-md border-t-2 bg-card ${ok ? "border-success" : "border-destructive"}`}>
           <div className="mx-auto max-w-2xl px-4 py-5">
             <div className={`flex items-center gap-2 text-lg font-bold ${ok ? "text-success" : "text-destructive"}`}>
-              {ok ? <DrawCheck /> : <X />} {ok ? (result.xpEarned ? `Pareizi! +${result.xpEarned} XP` : "Pareizi!") : t.type === "open" ? `${result.pointsEarned}/${t.points} p.` : "Nepareizi"}
+              {ok ? <DrawCheck /> : <X />} {ok ? (result.xpEarned ? `Pareizi! +${result.xpEarned} XP` : "Pareizi!") : t.type === "open" ? `${result.pointsEarned}/${t.points} p.` : result.pointsEarned ? `Daļēji pareizi · ${result.pointsEarned}/${t.points} p.` : "Nepareizi"}
             </div>
-            {!ok && t.type !== "open" && <p className="mt-1 text-sm">Pareizā atbilde: <b>{t.answer}</b></p>}
+            {!ok && t.type !== "open" && <p className="mt-1 text-sm">Pareizā atbilde: <b>{readableAnswer(t, t.answer)}</b></p>}
             <p className="mt-3 text-sm">{t.explanation}</p>
             {t.type !== "open" && strings(t.steps).length > 0 && <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{strings(t.steps).map((s) => <li key={s}>{s}</li>)}</ol>}
-            {!ok && <Button variant="outline" size="sm" className="mt-3 rounded-md" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: val } })}>
+            {!ok && <Button variant="outline" size="sm" className="mt-3 rounded-md" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: readableAnswer(t, val) } })}>
               <Sparkles /> {explain.isPending ? "Domā…" : "Paskaidro vēlreiz"}</Button>}
             {explain.data && <div className="mt-3 whitespace-pre-line rounded-sm border border-teal bg-teal-soft p-3 text-sm">{explain.data.text}</div>}
             {explain.isError && <p role="alert" className="mt-2 text-sm text-destructive">{explain.error.message}</p>}

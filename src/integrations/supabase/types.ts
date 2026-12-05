@@ -330,6 +330,10 @@ export type Database = {
         Args: { p_answers: Json; p_duel_id: string; p_user_id: string }
         Returns: Json
       }
+      finish_graded_duel: {
+        Args: { p_duel_id: string; p_graded: Json; p_user_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -372,6 +376,16 @@ export type Database = {
           p_self_points?: number
           p_task_id: string
           p_time_spent_sec: number
+        }
+        Returns: Json
+      }
+      record_graded_attempt: {
+        Args: {
+          p_correct: boolean
+          p_points_earned: number
+          p_task_id: string
+          p_time_spent_sec: number
+          p_user_id: string
         }
         Returns: Json
       }

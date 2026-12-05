@@ -8,7 +8,7 @@ import type { Json } from '@/integrations/supabase/types';
 type DiagnosticStart = { id: string | null; unavailable: boolean; questions: { id: string; question: string; type: string; options: Json }[] };
 import { taskLevelFor, nextExamYears } from './exam-catalog';
 import { pickRandom } from './duels';
-import { normAnswer } from './simulator';
+import { checkAnswer, clientOptions, isAutoGraded } from './answer-check';
 
 const selection = z.object({ grade: z.string(), exams: z.array(z.object({ subject: z.string(), level: z.string(), year: z.number().int().optional() })).min(1).max(12) });
 
@@ -34,13 +34,13 @@ export const startDiagnostic = createServerFn({ method: 'POST' }).middleware([re
     const save = await supabaseAdmin.from('profiles').update({ grade: data.grade, exams: data.exams, starting_difficulty: null }).eq('id', context.userId).eq('onboarded', false);
     if (save.error) throw new Error('Neizdevās saglabāt eksāmenu izvēli.');
     const { tasks } = await eligibleTasks(context);
-    const pool = tasks.filter(t => t.subject === data.subject && (t.type === 'mc' || t.type === 'short'));
+    const pool = tasks.filter(t => t.subject === data.subject && isAutoGraded(t.type));
     if (!diagnosticSubjects(tasks).length) return { id: null, unavailable: true, questions: [] };
     if (pool.length < DIAGNOSTIC_SIZE) throw new Error('Šim priekšmetam un līmenim vēl nav 10 apstiprinātu diagnostikas uzdevumu. Izvēlies citu savu priekšmetu vai mēģini vēlāk.');
     const questions = pickRandom(pool, DIAGNOSTIC_SIZE);
     const run = await supabaseAdmin.from('diagnostic_runs').insert({ user_id: context.userId, subject: data.subject, grade: data.grade, level: taskLevelFor(data.grade, selected.level), task_ids: questions.map(t => t.id) }).select('id').single();
     if (run.error) throw new Error('Neizdevās sākt diagnostiku.');
-    return { id: run.data.id, unavailable: false, questions: questions.map(t => ({ id: t.id, question: t.question, type: t.type, options: t.options })) };
+    return { id: run.data.id, unavailable: false, questions: questions.map(t => ({ id: t.id, question: t.question, type: t.type, options: clientOptions(t) })) };
   });
 
 export const finishDiagnostic = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
@@ -51,7 +51,7 @@ export const finishDiagnostic = createServerFn({ method: 'POST' }).middleware([r
     const { profile, tasks } = await eligibleTasks(context);
     const questions = run.task_ids.map(id => tasks.find(t => t.id === id));
     if (profile.onboarded || profile.grade !== run.grade || questions.some(t => !t || t.level !== run.level || t.subject !== run.subject || !matchesExam(t, profile))) throw new Error('Eksāmenu izvēle ir mainījusies. Sāc diagnostiku vēlreiz.');
-    const correct = questions.filter(t => t && normAnswer(data.answers[t.id] ?? '') === normAnswer(t.answer)).length;
+    const correct = questions.filter(t => t && checkAnswer(t, data.answers[t.id] ?? '').correct).length;
     const score = correct * 10;
     const difficulty = diagnosticDifficulty(score);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');

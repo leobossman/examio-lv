@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { catalogFor } from "@/lib/exam-catalog";
+import { typeLabel } from "@/lib/answer-check";
 
 const ROMAN = ["", "I", "II", "III"];
 const COVERS = 6;
@@ -36,15 +37,18 @@ export function DrawCheck({ className }: { className?: string }) {
 }
 
 /** A fragment of an exam sheet: mono header line, notebook margin, squared paper. */
-export function TaskSheet({ n, points, part, extra, children, className }: {
-  n?: number; points?: number; part?: number | null | undefined; extra?: string; children: ReactNode; className?: string;
+export function TaskSheet({ n, points, part, extra, type, children, className }: {
+  n?: number; points?: number; part?: number | null | undefined; extra?: string; /** task type, shown as a small label */ type?: string; children: ReactNode; className?: string;
 }) {
   const meta = [`Uzdevums${n ? ` ${n}` : ""}`, points ? pointsLabel(points) : null, partLabel(part), extra].filter(Boolean).join(" · ");
   return (
     <article className={cn("paper-grid relative overflow-hidden rounded-md border bg-card", className)}>
       <span aria-hidden className="absolute inset-y-0 left-6 w-px bg-destructive opacity-70 md:left-8" />
       <div className="py-5 pl-10 pr-4 md:pl-14 md:pr-6">
-        <div className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground">{meta}</div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground">{meta}</div>
+          {type && <span className="rounded-sm border px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none">{typeLabel(type)}</span>}
+        </div>
         {children}
       </div>
     </article>

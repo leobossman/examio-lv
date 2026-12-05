@@ -10,7 +10,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { LearningBoundary, SignInToStudy } from "@/components/LearningBoundary";
 import { startDuel, finishDuel, duelHistory } from "@/lib/duels.functions";
 import { DUEL_SECONDS, type DuelResult } from "@/lib/duels";
-import { Choices, GradeMark, TaskSheet } from "@/components/exam-ui";
+import { GradeMark, TaskSheet } from "@/components/exam-ui";
+import { TaskInput } from "@/components/TaskInput";
+import { isAutoGraded, isComplete } from "@/lib/answer-check";
 
 export const Route = createFileRoute("/dueli")({
   head: () => ({
@@ -41,7 +43,7 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 function DuelArena() {
   const { data } = useSuspenseQuery(learningQuery);
   const client = useQueryClient();
-  const subjects = [...new Set((data?.tasks ?? []).filter((t) => (t.type === "mc" || t.type === "short")).map((t) => t.subject))].sort();
+  const subjects = [...new Set((data?.tasks ?? []).filter((t) => isAutoGraded(t.type)).map((t) => t.subject))].sort();
   const mine = ((data?.profile.exams as { subject?: string }[] | undefined) ?? []).map((e) => e.subject).filter((s): s is string => !!s && subjects.includes(s));
   const [subject, setSubject] = useState(mine[0] ?? subjects[0] ?? "");
   const [duel, setDuel] = useState<Started | null>(null);
@@ -99,10 +101,13 @@ function DuelArena() {
               <div className="text-right"><div className="text-xs text-muted-foreground">{duel.opponent.kind === "bot" ? "Pretinieks" : "Ēnas duelis"}</div><div className="font-semibold">{duel.opponent.name}{duel.opponent.kind === "bot" && <span className="ml-1 rounded-sm border px-1.5 py-0.5 font-mono text-xs">Bots</span>}</div></div>
             </div>
             {finish.isPending ? <p className="py-16 text-center text-muted-foreground">Vērtē atbildes…</p> :
-            <TaskSheet key={qi} className="page-turn mt-6" n={qi + 1} extra={`no ${duel.questions.length}`}>
-              <h2 className="mt-3 whitespace-pre-line font-sans text-lg font-medium">{q.question}</h2>
-              {q.type === "mc" ? <Choices className="mt-5" options={q.options} onPick={pick} /> :
-                <form className="mt-5 space-y-3" onSubmit={e => { e.preventDefault(); if (shortAnswer.trim()) pick(shortAnswer); }}><label htmlFor="duel-answer" className="text-sm font-semibold">Tava atbilde</label><input id="duel-answer" autoComplete="off" value={shortAnswer} onChange={e => setShortAnswer(e.target.value)} className="w-full rounded-md border bg-card p-3 font-mono outline-hidden focus:border-foreground" /><Button type="submit" variant="cta" disabled={!shortAnswer.trim()}>Iesniegt atbildi</Button></form>}
+            <TaskSheet key={qi} className="page-turn mt-6" n={qi + 1} extra={`no ${duel.questions.length}`} type={q.type}>
+              {q.type !== "cloze" && <h2 className="mt-3 whitespace-pre-line font-sans text-lg font-medium">{q.question}</h2>}
+              {q.type === "mc" ? <TaskInput className="mt-5" preshuffled task={q} value="" onChange={pick} /> :
+                <form className="mt-5 space-y-3" onSubmit={e => { e.preventDefault(); if (isComplete(q, shortAnswer)) pick(shortAnswer); }}>
+                  <TaskInput preshuffled autoFocus task={q} value={shortAnswer} onChange={setShortAnswer} />
+                  <Button type="submit" variant="cta" disabled={!isComplete(q, shortAnswer)}>Iesniegt atbildi</Button>
+                </form>}
             </TaskSheet>}
             {finish.error && <p className="mt-4 text-sm text-destructive">{finish.error.message}</p>}
           </div>
@@ -116,7 +121,7 @@ function DuelArena() {
             </div>
             <p className="mt-4 font-mono font-bold text-primary-strong">+{result.xpEarned} XP</p>
             {result.mistakes.length > 0 && <ul className="mx-auto mt-6 max-w-lg space-y-3 text-left text-sm">
-              {result.mistakes.map((m) => <li key={m.taskId} className="rounded-xl border p-3"><div className="font-medium">{m.question}</div><div className="mt-1 text-muted-foreground">Tava atbilde: {m.answer || "(nav)"} · Pareizi: <b className="text-foreground">{m.correct}</b></div></li>)}
+              {result.mistakes.map((m) => <li key={m.taskId} className="rounded-xl border p-3"><div className="font-medium">{m.question}</div><div className="mt-1 text-muted-foreground">Tava atbilde: {m.answer || "(nav)"} · Pareizi: <b className="text-foreground">{m.correct}</b>{(m.partsTotal ?? 1) > 1 && <span className="font-mono text-xs"> · pareizi {m.partsCorrect ?? 0} no {m.partsTotal}</span>}</div></li>)}
             </ul>}
             <Button variant="cta" className="mt-6" onClick={() => setResult(null)}>Revanšs</Button>
           </motion.div>
