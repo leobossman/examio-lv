@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AizmirsuParoliRouteImport } from './routes/aizmirsu-paroli'
 import { Route as CenasRouteImport } from './routes/cenas'
 import { Route as CinasRouteImport } from './routes/cinas'
+import { Route as DraugiRouteImport } from './routes/draugi'
 import { Route as DueliRouteImport } from './routes/dueli'
 import { Route as GlabSerijuRouteImport } from './routes/glab-seriju'
 import { Route as IsieRouteImport } from './routes/isie'
@@ -47,6 +48,11 @@ const CenasRoute = CenasRouteImport.update({
 const CinasRoute = CinasRouteImport.update({
   id: '/cinas',
   path: '/cinas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DraugiRoute = DraugiRouteImport.update({
+  id: '/draugi',
+  path: '/draugi',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DueliRoute = DueliRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/aizmirsu-paroli': typeof AizmirsuParoliRoute
   '/cenas': typeof CenasRoute
   '/cinas': typeof CinasRoute
+  '/draugi': typeof DraugiRoute
   '/dueli': typeof DueliRoute
   '/glab-seriju': typeof GlabSerijuRoute
   '/isie': typeof IsieRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/aizmirsu-paroli': typeof AizmirsuParoliRoute
   '/cenas': typeof CenasRoute
   '/cinas': typeof CinasRoute
+  '/draugi': typeof DraugiRoute
   '/dueli': typeof DueliRoute
   '/glab-seriju': typeof GlabSerijuRoute
   '/isie': typeof IsieRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/aizmirsu-paroli': typeof AizmirsuParoliRoute
   '/cenas': typeof CenasRoute
   '/cinas': typeof CinasRoute
+  '/draugi': typeof DraugiRoute
   '/dueli': typeof DueliRoute
   '/glab-seriju': typeof GlabSerijuRoute
   '/isie': typeof IsieRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/aizmirsu-paroli'
     | '/cenas'
     | '/cinas'
+    | '/draugi'
     | '/dueli'
     | '/glab-seriju'
     | '/isie'
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/aizmirsu-paroli'
     | '/cenas'
     | '/cinas'
+    | '/draugi'
     | '/dueli'
     | '/glab-seriju'
     | '/isie'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/aizmirsu-paroli'
     | '/cenas'
     | '/cinas'
+    | '/draugi'
     | '/dueli'
     | '/glab-seriju'
     | '/isie'
@@ -260,6 +272,7 @@ export interface RootRouteChildren {
   AizmirsuParoliRoute: typeof AizmirsuParoliRoute
   CenasRoute: typeof CenasRoute
   CinasRoute: typeof CinasRoute
+  DraugiRoute: typeof DraugiRoute
   DueliRoute: typeof DueliRoute
   GlabSerijuRoute: typeof GlabSerijuRoute
   IsieRoute: typeof IsieRoute
@@ -305,6 +318,13 @@ declare module '@tanstack/react-router' {
       path: '/cinas'
       fullPath: '/cinas'
       preLoaderRoute: typeof CinasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/draugi': {
+      id: '/draugi'
+      path: '/draugi'
+      fullPath: '/draugi'
+      preLoaderRoute: typeof DraugiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dueli': {
@@ -420,6 +440,7 @@ const rootRouteChildren: RootRouteChildren = {
   AizmirsuParoliRoute: AizmirsuParoliRoute,
   CenasRoute: CenasRoute,
   CinasRoute: CinasRoute,
+  DraugiRoute: DraugiRoute,
   DueliRoute: DueliRoute,
   GlabSerijuRoute: GlabSerijuRoute,
   IsieRoute: IsieRoute,

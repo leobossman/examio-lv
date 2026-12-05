@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { rigaDay } from "./riga-day";
-import { rigaWeek } from "./persona";
+import { weeklyXpByUser } from "./weekly-xp.server";
 import { groupFor, nextTier, publicName, tierFor, type LeagueMember } from "./league";
 
 const DAY = 86400000;
@@ -11,11 +10,7 @@ export const getLeague = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const week = rigaWeek();
-    // a day of margin before Monday; rows are filtered by their Riga day below
-    const since = new Date(Date.parse(`${week}T00:00:00Z`) - DAY).toISOString();
-    const inWeek = (d: string) => rigaDay(d) >= week;
-
+    const { week, xp: weekXp } = await weeklyXpByUser(supabaseAdmin);
     const profiles: { id: string; display_name: string | null; xp: number; onboarded: boolean }[] =
       [];
     for (let offset = 0; ; offset += 1000) {
@@ -29,32 +24,6 @@ export const getLeague = createServerFn({ method: "POST" })
       profiles.push(...(data ?? []));
       if (!data || data.length < 1000) break;
     }
-    const weekXp = new Map<string, number>();
-    const add = (id: string, xp: number) => weekXp.set(id, (weekXp.get(id) ?? 0) + xp);
-    for (let offset = 0; ; offset += 1000) {
-      const { data, error } = await supabaseAdmin
-        .from("attempts")
-        .select("user_id, created_at")
-        .eq("correct", true)
-        .gte("created_at", since)
-        .order("id")
-        .range(offset, offset + 999);
-      if (error) throw new Error("Neizdevās ielādēt līgu.");
-      for (const a of data ?? []) if (inWeek(a.created_at)) add(a.user_id, 10);
-      if (!data || data.length < 1000) break;
-    }
-    const [cards, duels] = await Promise.all([
-      supabaseAdmin.from("flashcard_days").select("user_id, day, xp").gte("day", week),
-      supabaseAdmin
-        .from("duels")
-        .select("user_id, finished_at, xp_awarded")
-        .eq("status", "finished")
-        .gte("finished_at", since),
-    ]);
-    for (const c of cards.data ?? []) add(c.user_id, c.xp);
-    for (const d of duels.data ?? [])
-      if (d.finished_at && inWeek(d.finished_at)) add(d.user_id, d.xp_awarded);
-
     const me = profiles.find((p) => p.id === context.userId);
     const myXp = me?.xp ?? 0;
     const tier = tierFor(myXp);

@@ -140,3 +140,16 @@ describe("īsie", () => {
     expect(feed[0]?.subject).not.toBe(feed[1]?.subject);
   });
 });
+
+import { codeRange, friendCode, isFriendCode, isTeamCode } from "@/lib/social";
+describe("draugi", () => {
+  it("friend code is the uuid prefix and maps back to a key range", () => {
+    const id = "3f9a12bc-1111-4222-8333-444455556666";
+    expect(friendCode(id)).toBe("3F9A12BC");
+    expect(isFriendCode("3F9A12BC")).toBe(true);
+    expect(isFriendCode("3F9A12BG")).toBe(false);
+    const r = codeRange("3F9A12BC");
+    expect(id >= r.from && id <= r.to).toBe(true);
+    expect(isTeamCode("AB12CD")).toBe(true);
+  });
+});

@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { NightLightControls } from "@/components/NightLightControls";
 import { maybeNotify } from "@/lib/streak";
 
-type Item = { to: "/" | "/macibas" | "/mans-plans" | "/simulators" | "/dueli" | "/profils" | "/vecakiem" | "/cenas" | "/personiba" | "/liga" | "/isie" | "/cinas"; label: string; short?: string; icon: LucideIcon; cards?: true };
+type Item = { to: "/" | "/macibas" | "/mans-plans" | "/simulators" | "/dueli" | "/profils" | "/vecakiem" | "/cenas" | "/personiba" | "/liga" | "/isie" | "/cinas" | "/draugi"; label: string; short?: string; icon: LucideIcon; cards?: true };
 
 const home: Item = { to: "/", label: "Sākums", icon: Home };
 const study: Item = { to: "/macibas", label: "Mācības", icon: BookOpen };
@@ -24,12 +24,13 @@ const prices: Item = { to: "/cenas", label: "Cenas", icon: Sparkles };
 const persona: Item = { to: "/personiba", label: "Mana personība", short: "Personība", icon: Leaf };
 const league: Item = { to: "/liga", label: "Līga", icon: Trophy };
 const shorts: Item = { to: "/isie", label: "Īsie", icon: Clapperboard };
+const friends: Item = { to: "/draugi", label: "Draugi", icon: Users };
 const battle: Item = { to: "/cinas", label: "Klases cīņa", short: "Cīņa", icon: Gamepad2 };
 
-const sidebarMain = [home, study, plan, shorts, sim, duels, battle, league, cards, persona, profile];
+const sidebarMain = [home, study, plan, shorts, sim, duels, battle, league, friends, cards, persona, profile];
 const sidebarExtra = [parents, prices];
 const tabs = [home, study, plan, sim];
-const moreItems = [shorts, duels, battle, league, cards, persona, profile, parents, prices];
+const moreItems = [shorts, duels, battle, league, friends, cards, persona, profile, parents, prices];
 
 /** Which item is current: Kartītes and Mācības share /macibas and differ by the "skats" search value. */
 function useIsActive() {

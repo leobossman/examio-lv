@@ -148,12 +148,13 @@ function Dashboard() {
         <div className="font-mono text-2xl font-bold tabular-nums">{wrong.length}</div>
       </Link>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
         {([
           ["/personiba", "🦉", "Mana personība", "Tavs mācību stils dabas tēlos"],
           ["/liga", "🏆", "Nedēļas līga", "Cīnies par vietu tabulā"],
           ["/isie", "🎬", "Īsie", "CE tēma minūtē"],
           ["/cinas", "⚔️", "Klases cīņa", "Viktorīna ar klasesbiedriem"],
+          ["/draugi", "🤝", "Draugi un komanda", "Krājiet XP kopā"],
         ] as const).map(([to, emoji, title, sub]) => (
           <Link key={to} to={to} className="card-surface p-4 transition-colors duration-150 hover:border-foreground">
             <div className="text-3xl" aria-hidden>{emoji}</div>
