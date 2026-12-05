@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { TaskSheet } from "@/components/exam-ui";
 import { TaskInput } from "@/components/TaskInput";
 import { isComplete, readableAnswer } from "@/lib/answer-check";
+import { checkBadges } from "@/lib/persona.functions";
+import { celebrateBadges } from "@/lib/celebrate";
 
 export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
   const [val, setVal] = useState("");
@@ -19,7 +21,12 @@ export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
   const [started, setStarted] = useState<number | null>(null);
   const client = useQueryClient();
   const submit = useServerFn(saveAttempt);
-  const mutation = useMutation({ mutationFn: submit, onSuccess: (saved) => { setResult(saved); setChecked(true); client.invalidateQueries({ queryKey: ["learning"] }); } });
+  const badges = useServerFn(checkBadges);
+  const mutation = useMutation({ mutationFn: submit, onSuccess: (saved) => {
+    setResult(saved); setChecked(true); client.invalidateQueries({ queryKey: ["learning"] });
+    // badges are awarded server-side; a failed check never blocks the answer
+    badges().then(fresh => { if (fresh.length) { celebrateBadges(fresh); client.invalidateQueries({ queryKey: ["persona"] }); } }).catch(() => {});
+  } });
   const explain = useMutation({ mutationFn: useServerFn(explainTask) });
   const begin = () => { if (started === null) setStarted(Date.now()); };
   const save = () => mutation.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.max(0, Math.round((Date.now() - (started ?? Date.now())) / 1000))), ...(t.type === "open" ? { selfPoints } : {}) } });

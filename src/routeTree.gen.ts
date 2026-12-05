@@ -12,10 +12,15 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AizmirsuParoliRouteImport } from './routes/aizmirsu-paroli'
 import { Route as CenasRouteImport } from './routes/cenas'
+import { Route as CinasRouteImport } from './routes/cinas'
 import { Route as DueliRouteImport } from './routes/dueli'
+import { Route as GlabSerijuRouteImport } from './routes/glab-seriju'
+import { Route as IsieRouteImport } from './routes/isie'
+import { Route as LigaRouteImport } from './routes/liga'
 import { Route as MacibasRouteImport } from './routes/macibas'
 import { Route as MansPlansRouteImport } from './routes/mans-plans'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PersonibaRouteImport } from './routes/personiba'
 import { Route as PieslegtiesRouteImport } from './routes/pieslegties'
 import { Route as ProfilsRouteImport } from './routes/profils'
 import { Route as RegistretiesRouteImport } from './routes/registreties'
@@ -39,9 +44,29 @@ const CenasRoute = CenasRouteImport.update({
   path: '/cenas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CinasRoute = CinasRouteImport.update({
+  id: '/cinas',
+  path: '/cinas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DueliRoute = DueliRouteImport.update({
   id: '/dueli',
   path: '/dueli',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GlabSerijuRoute = GlabSerijuRouteImport.update({
+  id: '/glab-seriju',
+  path: '/glab-seriju',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IsieRoute = IsieRouteImport.update({
+  id: '/isie',
+  path: '/isie',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LigaRoute = LigaRouteImport.update({
+  id: '/liga',
+  path: '/liga',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MacibasRoute = MacibasRouteImport.update({
@@ -57,6 +82,11 @@ const MansPlansRoute = MansPlansRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PersonibaRoute = PersonibaRouteImport.update({
+  id: '/personiba',
+  path: '/personiba',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PieslegtiesRoute = PieslegtiesRouteImport.update({
@@ -99,10 +129,15 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/aizmirsu-paroli': typeof AizmirsuParoliRoute
   '/cenas': typeof CenasRoute
+  '/cinas': typeof CinasRoute
   '/dueli': typeof DueliRoute
+  '/glab-seriju': typeof GlabSerijuRoute
+  '/isie': typeof IsieRoute
+  '/liga': typeof LigaRoute
   '/macibas': typeof MacibasRoute
   '/mans-plans': typeof MansPlansRoute
   '/onboarding': typeof OnboardingRoute
+  '/personiba': typeof PersonibaRoute
   '/pieslegties': typeof PieslegtiesRoute
   '/profils': typeof ProfilsRoute
   '/registreties': typeof RegistretiesRoute
@@ -115,10 +150,15 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/aizmirsu-paroli': typeof AizmirsuParoliRoute
   '/cenas': typeof CenasRoute
+  '/cinas': typeof CinasRoute
   '/dueli': typeof DueliRoute
+  '/glab-seriju': typeof GlabSerijuRoute
+  '/isie': typeof IsieRoute
+  '/liga': typeof LigaRoute
   '/macibas': typeof MacibasRoute
   '/mans-plans': typeof MansPlansRoute
   '/onboarding': typeof OnboardingRoute
+  '/personiba': typeof PersonibaRoute
   '/pieslegties': typeof PieslegtiesRoute
   '/profils': typeof ProfilsRoute
   '/registreties': typeof RegistretiesRoute
@@ -132,10 +172,15 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/aizmirsu-paroli': typeof AizmirsuParoliRoute
   '/cenas': typeof CenasRoute
+  '/cinas': typeof CinasRoute
   '/dueli': typeof DueliRoute
+  '/glab-seriju': typeof GlabSerijuRoute
+  '/isie': typeof IsieRoute
+  '/liga': typeof LigaRoute
   '/macibas': typeof MacibasRoute
   '/mans-plans': typeof MansPlansRoute
   '/onboarding': typeof OnboardingRoute
+  '/personiba': typeof PersonibaRoute
   '/pieslegties': typeof PieslegtiesRoute
   '/profils': typeof ProfilsRoute
   '/registreties': typeof RegistretiesRoute
@@ -150,10 +195,15 @@ export interface FileRouteTypes {
     | '/'
     | '/aizmirsu-paroli'
     | '/cenas'
+    | '/cinas'
     | '/dueli'
+    | '/glab-seriju'
+    | '/isie'
+    | '/liga'
     | '/macibas'
     | '/mans-plans'
     | '/onboarding'
+    | '/personiba'
     | '/pieslegties'
     | '/profils'
     | '/registreties'
@@ -166,10 +216,15 @@ export interface FileRouteTypes {
     | '/'
     | '/aizmirsu-paroli'
     | '/cenas'
+    | '/cinas'
     | '/dueli'
+    | '/glab-seriju'
+    | '/isie'
+    | '/liga'
     | '/macibas'
     | '/mans-plans'
     | '/onboarding'
+    | '/personiba'
     | '/pieslegties'
     | '/profils'
     | '/registreties'
@@ -182,10 +237,15 @@ export interface FileRouteTypes {
     | '/'
     | '/aizmirsu-paroli'
     | '/cenas'
+    | '/cinas'
     | '/dueli'
+    | '/glab-seriju'
+    | '/isie'
+    | '/liga'
     | '/macibas'
     | '/mans-plans'
     | '/onboarding'
+    | '/personiba'
     | '/pieslegties'
     | '/profils'
     | '/registreties'
@@ -199,10 +259,15 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AizmirsuParoliRoute: typeof AizmirsuParoliRoute
   CenasRoute: typeof CenasRoute
+  CinasRoute: typeof CinasRoute
   DueliRoute: typeof DueliRoute
+  GlabSerijuRoute: typeof GlabSerijuRoute
+  IsieRoute: typeof IsieRoute
+  LigaRoute: typeof LigaRoute
   MacibasRoute: typeof MacibasRoute
   MansPlansRoute: typeof MansPlansRoute
   OnboardingRoute: typeof OnboardingRoute
+  PersonibaRoute: typeof PersonibaRoute
   PieslegtiesRoute: typeof PieslegtiesRoute
   ProfilsRoute: typeof ProfilsRoute
   RegistretiesRoute: typeof RegistretiesRoute
@@ -235,11 +300,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CenasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cinas': {
+      id: '/cinas'
+      path: '/cinas'
+      fullPath: '/cinas'
+      preLoaderRoute: typeof CinasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dueli': {
       id: '/dueli'
       path: '/dueli'
       fullPath: '/dueli'
       preLoaderRoute: typeof DueliRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/glab-seriju': {
+      id: '/glab-seriju'
+      path: '/glab-seriju'
+      fullPath: '/glab-seriju'
+      preLoaderRoute: typeof GlabSerijuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/isie': {
+      id: '/isie'
+      path: '/isie'
+      fullPath: '/isie'
+      preLoaderRoute: typeof IsieRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/liga': {
+      id: '/liga'
+      path: '/liga'
+      fullPath: '/liga'
+      preLoaderRoute: typeof LigaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/macibas': {
@@ -261,6 +354,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/personiba': {
+      id: '/personiba'
+      path: '/personiba'
+      fullPath: '/personiba'
+      preLoaderRoute: typeof PersonibaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pieslegties': {
@@ -319,10 +419,15 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AizmirsuParoliRoute: AizmirsuParoliRoute,
   CenasRoute: CenasRoute,
+  CinasRoute: CinasRoute,
   DueliRoute: DueliRoute,
+  GlabSerijuRoute: GlabSerijuRoute,
+  IsieRoute: IsieRoute,
+  LigaRoute: LigaRoute,
   MacibasRoute: MacibasRoute,
   MansPlansRoute: MansPlansRoute,
   OnboardingRoute: OnboardingRoute,
+  PersonibaRoute: PersonibaRoute,
   PieslegtiesRoute: PieslegtiesRoute,
   ProfilsRoute: ProfilsRoute,
   RegistretiesRoute: RegistretiesRoute,

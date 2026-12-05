@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ExamioLogo } from "@/components/ExamioLogo";
-import { Home, BookOpen, Swords, Timer, User, Target, Users, Sparkles, LogOut, Moon, Sun, Bot, Layers, Flame, Zap, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
+import { Home, BookOpen, Swords, Timer, User, Target, Users, Sparkles, Trophy, Clapperboard, Leaf, Gamepad2, LogOut, Moon, Sun, Bot, Layers, Flame, Zap, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { learningQuery } from "@/lib/learning-query";
@@ -8,8 +8,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { openTutor } from "@/lib/tutor-store";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { NightLightControls } from "@/components/NightLightControls";
+import { maybeNotify } from "@/lib/streak";
 
-type Item = { to: "/" | "/macibas" | "/mans-plans" | "/simulators" | "/dueli" | "/profils" | "/vecakiem" | "/cenas"; label: string; short?: string; icon: LucideIcon; cards?: true };
+type Item = { to: "/" | "/macibas" | "/mans-plans" | "/simulators" | "/dueli" | "/profils" | "/vecakiem" | "/cenas" | "/personiba" | "/liga" | "/isie" | "/cinas"; label: string; short?: string; icon: LucideIcon; cards?: true };
 
 const home: Item = { to: "/", label: "Sākums", icon: Home };
 const study: Item = { to: "/macibas", label: "Mācības", icon: BookOpen };
@@ -20,11 +21,15 @@ const cards: Item = { to: "/macibas", label: "Kartītes", icon: Layers, cards: t
 const profile: Item = { to: "/profils", label: "Profils", icon: User };
 const parents: Item = { to: "/vecakiem", label: "Vecākiem", icon: Users };
 const prices: Item = { to: "/cenas", label: "Cenas", icon: Sparkles };
+const persona: Item = { to: "/personiba", label: "Mana personība", short: "Personība", icon: Leaf };
+const league: Item = { to: "/liga", label: "Līga", icon: Trophy };
+const shorts: Item = { to: "/isie", label: "Īsie", icon: Clapperboard };
+const battle: Item = { to: "/cinas", label: "Klases cīņa", short: "Cīņa", icon: Gamepad2 };
 
-const sidebarMain = [home, study, plan, sim, duels, cards, profile];
+const sidebarMain = [home, study, plan, shorts, sim, duels, battle, league, cards, persona, profile];
 const sidebarExtra = [parents, prices];
 const tabs = [home, study, plan, sim];
-const moreItems = [duels, cards, profile, parents, prices];
+const moreItems = [shorts, duels, battle, league, cards, persona, profile, parents, prices];
 
 /** Which item is current: Kartītes and Mācības share /macibas and differ by the "skats" search value. */
 function useIsActive() {
@@ -187,6 +192,9 @@ function Helper() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const collapsed = useSyncExternalStore(collapseStore.subscribe, collapseStore.get, () => false);
+  const { data: learning } = useQuery({ ...learningQuery, enabled: false });
+  // evening reminder when the streak is at risk (only if the student allowed notifications)
+  useEffect(() => { if (learning) maybeNotify(learning.profile.streak, learning.attempts); }, [learning]);
   return (
     <div className={`min-h-screen pb-24 transition-[padding] duration-200 md:pb-0 print:!pl-0 ${collapsed ? "md:pl-14" : "md:pl-60"}`}>
       <Sidebar collapsed={collapsed} />

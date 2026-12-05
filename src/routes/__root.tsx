@@ -1,5 +1,6 @@
 import { ExamioLogo, LOGO_INTRO_BOOTSTRAP } from "@/components/ExamioLogo";
 import { useTutor } from "@/lib/tutor-store";
+import { Toaster } from "@/components/ui/sonner";
 import { NIGHT_LIGHT_BOOTSTRAP, startNightLight } from "@/lib/night-light";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -156,6 +157,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Tutor />
+      <Toaster position="top-center" />
     </QueryClientProvider>
   );
 }

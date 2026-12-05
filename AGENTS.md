@@ -55,3 +55,8 @@ use the editor.
 - FlashcardDeck and EssayWorkspace are presentational (data + callbacks); their containers hold the queries, so the screens can be rendered with sample data when no signed-in session is available.
 - Night light uses one root overlay and a shared local preference store; the head bootstrap reuses its pure normalization/opacity functions so saved settings apply before paint on every route.
 - The Examio logo is rendered only through src/components/ExamioLogo.tsx (mark + wordmark, entrance animation gated by the head bootstrap flag), and the files in public/ (favicon, PWA icons) are generated from the same mark, so a logo change happens in one place.
+- Learning persona and badges: computePersona (src/lib/persona.ts) and BADGES (src/lib/achievements.ts) are pure; getPersona/checkBadges in src/lib/persona.functions.ts award badges with the service client scoped to the caller, so badges cannot be written from the client.
+- Weekly leagues need no tables: getLeague derives tier from profiles.xp and this week's XP from attempts, flashcard_days and duels (the same sources compute_xp sums); groups of 20 are a stable hash of user id + Riga week (src/lib/league.ts). Only "Vārds U." names are shown.
+- Īsie (TikTok-style micro-lessons) content lives in src/content/shorts.ts (no table); likes and seen state stay in localStorage.
+- Klases cīņa uses Supabase Realtime broadcast + presence on channel examio-battle-<code> (no tables); the host grades all answers per question through battleCheck, and the battle never gives XP.
+- CE prognoze (src/lib/prediction.ts) is a deterministic estimate: recent accuracy × (0.4 + 0.6 × topic coverage); keep it labelled as approximate.

@@ -15,6 +15,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { LearningBoundary } from "@/components/LearningBoundary";
 import { catalogFor, nextExam } from "@/lib/exam-catalog";
 import { Cover, Squares, levelLabel } from "@/components/exam-ui";
+import { StreakRescue } from "@/components/StreakRescue";
+import { PredictionCard } from "@/components/PredictionCard";
+import { predictScores } from "@/lib/prediction";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -68,6 +71,8 @@ function Dashboard() {
         <h1 className="mt-1 text-2xl font-semibold md:text-3xl">Sveiks, {profile.display_name || "skolēn"}!</h1>
         <p className="mt-1 text-sm text-muted-foreground">Šodien {g.dailyMin} minūtes, lai tuvotos mērķim: {goalLabel || `${g.target}%`}.</p>
       </div>
+
+      <StreakRescue streak={data?.profile.streak ?? 0} attempts={attempts} />
 
       <div className="grid grid-cols-3 gap-3 md:gap-6">
         {([
@@ -142,6 +147,23 @@ function Dashboard() {
         </div>
         <div className="font-mono text-2xl font-bold tabular-nums">{wrong.length}</div>
       </Link>
+
+      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {([
+          ["/personiba", "🦉", "Mana personība", "Tavs mācību stils dabas tēlos"],
+          ["/liga", "🏆", "Nedēļas līga", "Cīnies par vietu tabulā"],
+          ["/isie", "🎬", "Īsie", "CE tēma minūtē"],
+          ["/cinas", "⚔️", "Klases cīņa", "Viktorīna ar klasesbiedriem"],
+        ] as const).map(([to, emoji, title, sub]) => (
+          <Link key={to} to={to} className="card-surface p-4 transition-colors duration-150 hover:border-foreground">
+            <div className="text-3xl" aria-hidden>{emoji}</div>
+            <div className="mt-2 font-bold">{title}</div>
+            <div className="text-xs text-muted-foreground">{sub}</div>
+          </Link>
+        ))}
+      </div>
+
+      {predictScores(attempts, tasks).length > 0 && <div className="mt-6"><PredictionCard items={predictScores(attempts, tasks)} compact /></div>}
 
       <div className="mt-8 text-center">
         <Button variant="outline" className="rounded-md" onClick={() => setMore((m) => !m)}>
