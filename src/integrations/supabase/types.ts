@@ -395,6 +395,36 @@ export type Database = {
         }
         Relationships: []
       }
+      persona_summaries: {
+        Row: {
+          created_at: string
+          summary: string
+          user_id: string
+          week: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          summary: string
+          user_id: string
+          week: string
+        }
+        Update: {
+          created_at?: string
+          summary?: string
+          user_id?: string
+          week?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "persona_summaries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           baseline: string | null
@@ -544,6 +574,33 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      user_achievements: {
+        Row: {
+          code: string
+          earned_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          earned_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          earned_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_achievements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {

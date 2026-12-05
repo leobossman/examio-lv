@@ -23,3 +23,5 @@
 - [ ] Kartītes un rakstu darbi pierakstītā kontā (īsti dati lapā Mācības, admin cilne „Kartītes”) nav izmēģināti — ārējais Supabase neļauj izveidot pārbaudes sesiju; īpašniekam jāizmēģina.
 - [ ] Saturs: kartīšu tabula ir tukša; rakstu darbu tēmas ir tikai divi piemēri līmenim „Optimālais” — īpašnieks pievieno pārējo.
 - [x] Nakts gaisma: kopīgs pārklājums visām lapām, saglabāti iestatījumi pirms pirmās attēlošanas, 20:00–7:00 režīms; 7 testi un datorā/375px abās tēmās pārbaudītas vadīklas.
+
+- [ ] „Mana mācību personība” + nozītes — iesākts, apturēts kredītu dēļ. Gatavs: tabulas user_achievements un persona_summaries (RLS), noteikumi src/lib/persona.ts un src/lib/achievements.ts (nav pārbaudīti, nav testu), pakotne canvas-confetti. Atlicis: servera piešķiršana pēc mēģinājumiem/kartītēm/dueļiem/simulatora/esejām, AI nedēļas kopsavilkums, lapa /mana-personiba + izvēlnes punkts + kartīte Sākumā, nozīšu režģis profilā, paziņojums ar konfeti, dalīšanās attēli (1080×1920 un nozīmes), testi, pārbaude datorā/375px gaišajā/tumšajā.
