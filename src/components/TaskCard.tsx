@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { RotateCcw, Mic, Sparkles } from "lucide-react";
+import { RotateCcw, Mic, Sparkles, Bot } from "lucide-react";
+import { openTutor } from "@/lib/tutor-store";
 import { strings, type LearningTask, type AttemptResult } from "@/lib/learning";
 import { saveAttempt, explainTask } from "@/lib/learning.functions";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,7 @@ export function TaskCard({ t, n }: { t: LearningTask; n: number }) {
         </Button> : !result?.correct && <Button variant="outline" size="sm" disabled={mutation.isPending} onClick={() => { setChecked(false); setResult(null); explain.reset(); setVal(""); setStarted(null); }}><RotateCcw /> Vēlreiz</Button>}
         {result && <span className={`text-sm font-bold ${ok ? "text-success" : "text-destructive"}`}>{ok ? `Pareizi! +${result.xpEarned} XP` : t.type === "open" ? `${result.pointsEarned}/${t.points} p.` : `${result.pointsEarned ? `Daļēji pareizi · ${result.pointsEarned}/${t.points} p.` : "Nepareizi"} — pareizi: ${readableAnswer(t, t.answer)}`}</span>}
         {result && !result.correct && <Button variant="outline" size="sm" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: readableAnswer(t, val) } })}><Sparkles /> {explain.isPending ? "Domā…" : "Paskaidro vēlreiz"}</Button>}
+        <Button variant="outline" size="sm" onClick={() => openTutor({ id: t.id, subject: t.subject, topic: t.topic, question: t.question, answer: readableAnswer(t, val), checked: !!result })}><Bot /> Jautāt AI</Button>
         {mutation.isError && <p role="alert" className="text-sm text-destructive">{mutation.error.message}</p>}
       </div>
       {explain.data && <div className="mt-3 whitespace-pre-line rounded-sm border border-teal bg-teal-soft p-3 text-sm">{explain.data.text}</div>}

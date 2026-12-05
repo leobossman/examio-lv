@@ -1,9 +1,10 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Home, BookOpen, Swords, Timer, User, Target, Users, Sparkles, LogOut, Moon, Sun, Bot, X, Layers, Flame, Zap, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
+import { Home, BookOpen, Swords, Timer, User, Target, Users, Sparkles, LogOut, Moon, Sun, Bot, Layers, Flame, Zap, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { learningQuery } from "@/lib/learning-query";
 import { supabase } from "@/integrations/supabase/client";
+import { openTutor } from "@/lib/tutor-store";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 type Item = { to: "/" | "/macibas" | "/mans-plans" | "/simulators" | "/dueli" | "/profils" | "/vecakiem" | "/cenas"; label: string; short?: string; icon: LucideIcon; cards?: true };
@@ -176,23 +177,11 @@ function BottomBar() {
 }
 
 function Helper() {
-  const [open, setOpen] = useState(false);
   return (
-    <div className="no-print fixed bottom-24 right-4 z-20 md:bottom-6">
-      {open && (
-        <div className="mb-2 w-64 -rotate-1 rounded-sm border border-teal bg-teal-soft p-4 text-sm text-foreground">
-          <div className="mb-1 flex items-center justify-between font-display font-semibold">AI pasniedzējs
-            <button onClick={() => setOpen(false)} aria-label="Aizvērt" className="rounded-sm p-1 hover:bg-card"><X className="h-4 w-4" /></button>
-          </div>
-          <p>Kļūdījies uzdevumā? Spied „Paskaidro vēlreiz”, un es paskaidrošu vienkāršāk.</p>
-          <Link to="/macibas" className="mt-3 inline-block font-semibold underline underline-offset-4">Uz mācībām →</Link>
-        </div>
-      )}
-      <button onClick={() => setOpen((o) => !o)} aria-label="AI pasniedzējs"
-        className="ml-auto grid h-11 w-11 rotate-3 place-items-center rounded-sm border border-teal bg-teal-soft text-foreground transition-transform duration-150 hover:rotate-0">
-        <Bot className="h-5 w-5" />
-      </button>
-    </div>
+    <button onClick={() => openTutor()} aria-label="AI pasniedzējs" title="AI pasniedzējs"
+      className="no-print fixed bottom-24 right-4 z-20 grid h-11 w-11 rotate-3 place-items-center rounded-sm border border-teal bg-teal-soft text-foreground transition-transform duration-150 hover:rotate-0 md:bottom-6">
+      <Bot className="h-5 w-5" />
+    </button>
   );
 }
 

@@ -15,3 +15,6 @@
 
 - [x] 8 jauni uzdevumu tipi (multi, tf, match, order, cloze, numeric, categorize, error): kopīgs checkAnswer, TaskInput visos ekrānos, admin rīki, testi.
 - [ ] Jaunie tipi pierakstītā kontā (saglabāšana, simulators, duelis, diagnostika, AI ģenerēšana) nav izmēģināti — ārējais Supabase neļauj izveidot pārbaudes sesiju; īpašniekam jāpublicē un jāizmēģina.
+
+- [x] AI pasniedzēja tērzēšana: panelis, uzdevuma konteksts, „Jautāt AI” pogas, 30 ziņu dienas limits; modeļa atbildes, limita skaitītājs un paneļa izskats (dators, 375px) pārbaudīti.
+- [ ] AI pasniedzēja saruna pierakstītā kontā (atbilde panelī, uzdevuma pievienošana no „Jautāt AI”) nav izmēģināta — ārējais Supabase neļauj izveidot pārbaudes sesiju; īpašniekam jāizmēģina.

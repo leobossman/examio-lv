@@ -1,3 +1,4 @@
+import { useTutor } from "@/lib/tutor-store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -8,7 +9,16 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+
+// the AI tutor chat loads only once a student opens it, so pages do not carry its code
+const TutorPanel = lazy(() => import("@/components/TutorPanel").then((m) => ({ default: m.TutorPanel })));
+function Tutor() {
+  const { open } = useTutor();
+  const [used, setUsed] = useState(false);
+  useEffect(() => { if (open) setUsed(true); }, [open]);
+  return used ? <Suspense fallback={null}><TutorPanel /></Suspense> : null;
+}
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -136,6 +146,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <Tutor />
     </QueryClientProvider>
   );
 }

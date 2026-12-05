@@ -16,6 +16,7 @@ import { FocusTimer } from "@/components/HeaderTools";
 import { examSelections } from "@/lib/task-scope";
 import { checkAnswer, earnedPoints, isComplete, readableAnswer } from "@/lib/answer-check";
 import { TaskInput } from "@/components/TaskInput";
+import { openTutor } from "@/lib/tutor-store";
 import { Cover, DrawCheck, Squares, TaskSheet } from "@/components/exam-ui";
 
 type StudySearch = { prieksmets?: string; skats?: "eseja" | "kartites"; tema?: string };
@@ -226,6 +227,7 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
     save.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.round((Date.now() - started) / 1000)), ...(t.type === "open" ? { selfPoints } : {}) } });
   };
   const ok = result?.correct;
+  const askAi = () => openTutor({ id: t.id, subject: t.subject, topic: t.topic, question: t.question, answer: readableAnswer(t, val), checked: !!result });
   return (
     <>
       <div className="flex-1 overflow-y-auto">
@@ -251,10 +253,13 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
         <div className="border-t bg-card">
           <div className="mx-auto max-w-2xl px-4 py-4">
             {save.isError && <p role="alert" className="mb-2 text-sm text-destructive">{save.error.message}</p>}
-            <Button variant="cta" size="lg" className="h-12 w-full rounded-md text-base" disabled={!isComplete(t, val) || save.isPending}
-              onClick={() => t.type === "open" && !reveal ? setReveal(true) : send()}>
-              {save.isPending ? "Saglabā…" : t.type === "open" && !reveal ? "Rādīt risinājumu" : "Pārbaudīt"}
-            </Button>
+            <div className="flex gap-3">
+              <Button variant="outline" size="lg" className="h-12 shrink-0 rounded-md px-4 text-base" onClick={askAi}><Bot /> Jautāt AI</Button>
+              <Button variant="cta" size="lg" className="h-12 min-w-0 flex-1 rounded-md text-base" disabled={!isComplete(t, val) || save.isPending}
+                onClick={() => t.type === "open" && !reveal ? setReveal(true) : send()}>
+                {save.isPending ? "Saglabā…" : t.type === "open" && !reveal ? "Rādīt risinājumu" : "Pārbaudīt"}
+              </Button>
+            </div>
           </div>
         </div>
       ) : (
@@ -267,8 +272,9 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
             {!ok && t.type !== "open" && <p className="mt-1 text-sm">Pareizā atbilde: <b>{readableAnswer(t, t.answer)}</b></p>}
             <p className="mt-3 text-sm">{t.explanation}</p>
             {t.type !== "open" && strings(t.steps).length > 0 && <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{strings(t.steps).map((s) => <li key={s}>{s}</li>)}</ol>}
-            {!ok && <Button variant="outline" size="sm" className="mt-3 rounded-md" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: readableAnswer(t, val) } })}>
+            {!ok && <Button variant="outline" size="sm" className="mr-2 mt-3 rounded-md" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: readableAnswer(t, val) } })}>
               <Sparkles /> {explain.isPending ? "Domā…" : "Paskaidro vēlreiz"}</Button>}
+            <Button variant="outline" size="sm" className="mt-3 rounded-md" onClick={askAi}><Bot /> Jautāt AI</Button>
             {explain.data && <div className="mt-3 whitespace-pre-line rounded-sm border border-teal bg-teal-soft p-3 text-sm">{explain.data.text}</div>}
             {explain.isError && <p role="alert" className="mt-2 text-sm text-destructive">{explain.error.message}</p>}
             <Button variant="cta" size="lg" className="mt-5 h-12 w-full rounded-md text-base" onClick={() => onNext(result)}>Tālāk</Button>

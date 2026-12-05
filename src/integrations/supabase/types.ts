@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_tutor_usage: {
+        Row: {
+          count: number
+          day: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          day: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_tutor_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attempts: {
         Row: {
           correct: boolean
@@ -389,6 +419,7 @@ export type Database = {
         }
         Returns: Json
       }
+      refund_tutor_message: { Args: { p_user_id: string }; Returns: undefined }
       task_matches_profile: {
         Args: {
           p_grades: string[]
@@ -397,6 +428,10 @@ export type Database = {
           p_user: string
         }
         Returns: boolean
+      }
+      use_tutor_message: {
+        Args: { p_limit: number; p_user_id: string }
+        Returns: number
       }
     }
     Enums: {

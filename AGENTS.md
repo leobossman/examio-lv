@@ -44,3 +44,6 @@ use the editor.
 - eligibleTasks queries only the profile's subjects and levels, and single-task endpoints use eligibleTask — never load the whole tasks table per request.
 - Navigation lists (sidebar, phone tab bar, "Vairāk" sheet) are defined once in src/components/AppShell.tsx, which every signed-in page wraps itself in, so a new page is added to the menus in one place.
 - /macibas keeps the open subject, tab and auto-started topic in the URL search (prieksmets, skats, tema) so the dashboard and the Kartītes menu item can deep-link into it.
+- The AI tutor chat is one panel (src/components/TutorPanel.tsx) lazy-mounted in __root and opened with openTutor() from src/lib/tutor-store.ts, because fullscreen sessions render outside AppShell; its prompt, limits and history size live in src/lib/tutor.ts.
+- askTutor counts each message through the service-only RPC use_tutor_message before calling the model and adds the correct answer to the prompt only when a saved attempt exists for that task, so neither the daily limit nor the answer can be unlocked from the client.
+- Chat surfaces are composed from src/components/ai-elements (installed AI Elements), styled with the project tokens rather than hand-built message or composer primitives.
