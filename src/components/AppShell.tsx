@@ -9,6 +9,7 @@ import { openTutor } from "@/lib/tutor-store";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { NightLightControls } from "@/components/NightLightControls";
 import { maybeNotify } from "@/lib/streak";
+import { AnimatedMain, ScrollProgress } from "@/components/PageMotion";
 
 type Item = { to: "/" | "/macibas" | "/mans-plans" | "/simulators" | "/dueli" | "/profils" | "/vecakiem" | "/cenas" | "/personiba" | "/liga" | "/isie" | "/cinas" | "/draugi"; label: string; short?: string; icon: LucideIcon; cards?: true };
 
@@ -94,7 +95,11 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
   const link = (item: Item) => {
     const active = isActive(item);
     return (
-      <NavLink key={item.label} item={item} className={`${row} ${fit} ${active ? rowActive : ""}`}>
+      <NavLink
+        key={item.label}
+        item={item}
+        className={`${row} nav-row ${fit} ${active ? `${rowActive} nav-active` : ""}`}
+      >
         <item.icon className={`h-5 w-5 shrink-0 ${active ? "text-primary-strong" : ""}`} strokeWidth={1.5} />
         {!collapsed && <span className="truncate">{item.label}</span>}
       </NavLink>
@@ -198,11 +203,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => { if (learning) maybeNotify(learning.profile.streak, learning.attempts); }, [learning]);
   return (
     <div className={`min-h-screen pb-24 transition-[padding] duration-200 md:pb-0 print:!pl-0 ${collapsed ? "md:pl-14" : "md:pl-60"}`}>
+      <ScrollProgress />
       <Sidebar collapsed={collapsed} />
       <header className="no-print sticky top-0 z-20 flex h-14 items-center border-b bg-background px-4 md:hidden">
         <Link to="/" aria-label="Examio" className="flex items-center"><ExamioLogo size={32} animated="once" /></Link>
       </header>
-      <main className="mx-auto max-w-[1100px] px-4 py-6 md:px-8 md:py-10">{children}</main>
+      <AnimatedMain className="mx-auto max-w-[1100px] px-4 py-6 md:px-8 md:py-10">
+        {children}
+      </AnimatedMain>
       <Helper />
       <BottomBar />
     </div>

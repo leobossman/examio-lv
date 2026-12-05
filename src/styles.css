@@ -226,3 +226,75 @@
   .short-slide { animation: short-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 @keyframes short-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ── Page motion (src/components/PageMotion.tsx) ──────────────────────────────
+   Flat notebook feel: pages turn in, cards rise in on scroll with a pen stroke
+   along the top edge, a thin orange reading-progress line, active nav "ticks".
+   Unlayered on purpose: it must win over the card-surface utility's background. */
+@keyframes ex-page-in {
+  from { opacity: 0; transform: perspective(1200px) translateY(10px) rotateY(-5deg); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes ex-reveal {
+  from { opacity: 0; transform: translateY(24px) scale(0.985); filter: blur(3px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+@keyframes ex-pen-stroke {
+  0%   { background-size: 0% 2px; }
+  55%  { background-size: 100% 2px; }
+  100% { background-size: 100% 0px; }
+}
+@keyframes ex-nav-tick {
+  0%   { background-color: transparent; transform: translateX(-4px); }
+  100% { transform: none; }
+}
+@keyframes ex-icon-pop {
+  0%   { transform: scale(0.8) rotate(-12deg); }
+  60%  { transform: scale(1.12) rotate(4deg); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter > * {
+    transform-origin: left center;
+    animation: ex-page-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  [data-reveal="pending"] { opacity: 0; }
+  [data-reveal="in"] {
+    animation: ex-reveal 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--d, 0) * 80ms);
+  }
+  /* pen stroke: an orange line draws along the card's top edge, then soaks in */
+  :is(.card-surface, [data-reveal-item])[data-reveal="in"] {
+    background-image: linear-gradient(var(--primary), var(--primary));
+    background-position: left top;
+    background-repeat: no-repeat;
+    animation:
+      ex-reveal 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      ex-pen-stroke 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
+    animation-delay: calc(var(--d, 0) * 80ms), calc(var(--d, 0) * 80ms + 200ms);
+  }
+
+  .nav-active { animation: ex-nav-tick 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .nav-active > svg:first-child { animation: ex-icon-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .nav-row > svg:first-child { transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .nav-row:hover > svg:first-child { transform: translateY(-1px) rotate(-8deg); }
+}
+
+/* reading progress: thin flat orange line at the very top */
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 40;
+  height: 2px;
+  background: var(--primary);
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+:root:not([data-scrolled]) .scroll-progress { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .scroll-progress { display: none; } }
+@media print { .scroll-progress { display: none; } }

@@ -122,7 +122,7 @@ const coverColor = (subject: string) => `var(--cover-${(Math.max(0, catalogFor("
 /** Notebook cover: each subject keeps its own colour stripe on the spine. */
 export function Cover({ subject, children, className }: { subject: string; children: ReactNode; className?: string }) {
   return (
-    <div className={cn("relative overflow-hidden rounded-md border bg-card py-4 pl-7 pr-4", className)}>
+    <div data-reveal-item className={cn("relative overflow-hidden rounded-md border bg-card py-4 pl-7 pr-4", className)}>
       <span aria-hidden className="absolute inset-y-0 left-0 w-3" style={{ backgroundColor: coverColor(subject) }} />
       {children}
     </div>
