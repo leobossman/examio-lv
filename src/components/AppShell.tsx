@@ -203,6 +203,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => { if (learning) maybeNotify(learning.profile.streak, learning.attempts); }, [learning]);
   return (
     <div className={`min-h-screen pb-24 transition-[padding] duration-200 md:pb-0 print:!pl-0 ${collapsed ? "md:pl-14" : "md:pl-60"}`}>
+      <div aria-hidden className="contour-page" />
       <ScrollProgress />
       <Sidebar collapsed={collapsed} />
       <header className="no-print sticky top-0 z-20 flex h-14 items-center border-b bg-background px-4 md:hidden">

@@ -5,9 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-display: "Source Serif 4", Georgia, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
   --radius-sm: 4px;
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
@@ -226,6 +226,53 @@
   .short-slide { animation: short-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 @keyframes short-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ── Topographic contour lines ─────────────────────────────────────────────────
+   public/contours.svg is used as a mask, so the lines take the theme's orange in both
+   light and dark mode. Dashboard surfaces only; task areas keep the notebook paper-grid.
+   contour-page: fixed map behind every AppShell page (fades out towards the bottom)
+   contour-card: map rising from the right edge of a hero card
+   contour-corner: small patch of map in a card's top-right corner */
+.contour-page,
+.contour-card::before,
+.contour-corner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--primary);
+  mask-image: url("/contours.svg"), var(--contour-fade);
+  mask-size: var(--contour-size, cover), 100% 100%;
+  mask-position: var(--contour-pos, center), center;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+}
+.contour-page {
+  position: fixed;
+  opacity: 0.16;
+  --contour-size: max(1600px, 100vw) auto;
+  --contour-pos: right top;
+  --contour-fade: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.55) 55%, rgb(0 0 0 / 0.25) 100%);
+}
+.dark .contour-page { opacity: 0.13; }
+.contour-card,
+.contour-corner { position: relative; isolation: isolate; overflow: hidden; }
+.contour-card::before {
+  opacity: 0.4;
+  --contour-size: 1100px auto;
+  --contour-pos: 70% 40%;
+  --contour-fade: linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.6) 35%, transparent 75%);
+}
+.contour-corner::before {
+  opacity: 0.5;
+  --contour-size: 700px auto;
+  --contour-pos: 30% 60%;
+  --contour-fade: radial-gradient(circle at 100% 0%, #000 0%, transparent 65%);
+}
+@media print {
+  .contour-page, .contour-card::before, .contour-corner::before { display: none; }
+}
 
 /* ── Page motion (src/components/PageMotion.tsx) ──────────────────────────────
    Flat notebook feel: pages turn in, cards rise in on scroll with a pen stroke

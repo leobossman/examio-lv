@@ -7,7 +7,7 @@ const BG = "#1C1B20",
   MUTED = "#B9B5BD",
   INK = "#221E1C";
 const SERIF = "Georgia, 'Times New Roman', serif";
-const SANS = "'IBM Plex Sans', system-ui, sans-serif";
+const SANS = "'Geist', system-ui, sans-serif";
 
 function logo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   const s = size / 64;

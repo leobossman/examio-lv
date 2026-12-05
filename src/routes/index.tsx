@@ -80,7 +80,7 @@ function Dashboard() {
           [Zap, weeklyXp(attempts), "XP šonedēļ"],
           [CalendarClock, days === undefined ? "…" : days ? days.days : "—", days?.estimate ? "dienas līdz CE (aptuvens datums)" : "dienas līdz CE"],
         ] as const).map(([Icon, value, label]) => (
-          <div key={label} className="card-surface min-w-0 p-4 md:p-6">
+          <div key={label} className="card-surface contour-corner min-w-0 p-4 md:p-6">
             <Icon className="h-5 w-5 text-primary-strong" strokeWidth={1.5} />
             <div className="mt-2 font-mono text-2xl font-bold tabular-nums md:text-3xl">{value}</div>
             <div className="text-xs text-muted-foreground md:text-sm">{label}</div>
@@ -88,7 +88,7 @@ function Dashboard() {
         ))}
       </div>
 
-      <section className="card-surface mt-6 grid grid-cols-[minmax(0,1fr)] items-center gap-5 border-primary p-6 md:grid-cols-[minmax(0,1fr)_auto] md:p-8">
+      <section className="card-surface contour-card mt-6 grid grid-cols-[minmax(0,1fr)] items-center gap-5 border-primary p-6 md:grid-cols-[minmax(0,1fr)_auto] md:p-8">
         <div className="min-w-0">
           <p className="font-mono text-xs font-medium uppercase tracking-wide text-primary-strong">Turpini mācīties</p>
           {next ? <>
