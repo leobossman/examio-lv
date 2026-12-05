@@ -27,15 +27,6 @@ export const leaderboard = [
   { name: "Roberts Z.", xp: 3390, streak: 5 },
 ];
 
-export const flashcards = [
-  { front: "Pitagora teorēma", back: "a² + b² = c²", subject: "Matemātika" },
-  { front: "Latvijas neatkarības proklamēšana", back: "1918. gada 18. novembris", subject: "Vēsture" },
-  { front: "Ņūtona 2. likums", back: "F = m · a", subject: "Fizika" },
-  { front: "Kvadrātvienādojuma saknes", back: "x = (−b ± √D) / 2a", subject: "Matemātika" },
-  { front: "Fotosintēze", back: "6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂", subject: "Bioloģija" },
-  { front: "Baltijas ceļš", back: "1989. gada 23. augusts", subject: "Vēsture" },
-];
-
 export const weekly = [
   { day: "P", min: 45, score: 62 }, { day: "O", min: 70, score: 66 },
   { day: "T", min: 30, score: 64 }, { day: "C", min: 90, score: 71 },

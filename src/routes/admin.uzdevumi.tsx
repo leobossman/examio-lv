@@ -8,6 +8,7 @@ import { TASK_TYPES, TYPE_EXAMPLES, TYPE_LABELS, readableAnswer, typeLabel, type
 import { checkAdmin, listDrafts, generateDrafts, updateDraft, approveDraft, deleteDraft } from "@/lib/admin-tasks.functions";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
+import { AdminFlashcards } from "@/components/AdminFlashcards";
 
 export const Route = createFileRoute("/admin/uzdevumi")({
   ssr: false,
@@ -27,7 +28,21 @@ function AdminTasks() {
   const admin = useQuery({ queryKey: ["is-admin"], queryFn: () => check(), retry: false });
   if (admin.isLoading) return <AppShell><p className="p-6 text-muted-foreground">Ielādē…</p></AppShell>;
   if (!admin.data?.isAdmin) return <AppShell><p className="p-6 text-muted-foreground">Lapa nav atrasta.</p></AppShell>;
-  return <AppShell><PageTitle title="Uzdevumu pārvaldība" /><Generator /><Drafts /></AppShell>;
+  return <AppShell><PageTitle title="Uzdevumu pārvaldība" /><AdminTabs /></AppShell>;
+}
+
+function AdminTabs() {
+  const [tab, setTab] = useState<"uzdevumi" | "kartites">("uzdevumi");
+  return (
+    <>
+      <div className="mb-6 inline-flex rounded-md border bg-muted p-1 text-sm">
+        {([["uzdevumi", "Uzdevumi"], ["kartites", "Kartītes"]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`rounded-sm border px-5 py-2 font-semibold transition-colors duration-150 ${tab === k ? "border-border bg-card" : "border-transparent text-muted-foreground"}`}>{l}</button>
+        ))}
+      </div>
+      {tab === "kartites" ? <AdminFlashcards /> : <><Generator /><Drafts /></>}
+    </>
+  );
 }
 
 function Generator() {

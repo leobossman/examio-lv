@@ -49,3 +49,7 @@ use the editor.
 - Chat surfaces are composed from src/components/ai-elements (installed AI Elements), styled with the project tokens rather than hand-built message or composer primitives.
 - public.has_role is SECURITY INVOKER: RLS on user_roles limits it to the caller's own roles, so never make it SECURITY DEFINER again or call it to check another user from a signed-in client.
 - Exam days live only in the schedule tables in src/lib/exam-catalog.ts; countdowns use nextExam(), which returns null when a chosen level has no centralized exam and flags years after the schedule's own as estimates.
+- Flashcards and essay prompts are scoped by subject + stored level (no grade list): content_matches_profile in RLS and matchesContent in server code, the same mapping as tasks.
+- Flashcard scheduling is nextReview in src/lib/flashcards.ts; the service-only RPC record_flashcard_review only stores it and enforces access, the due date, the daily new-card limit and the XP cap, and compute_xp sums flashcard_days — so flashcard XP cannot be written from the client.
+- gradeEssay reserves a daily grading by saving the submission through the service-only RPC start_essay_submission before calling the model and deletes it when grading fails, so parallel requests cannot pass the limit and failed gradings do not count.
+- FlashcardDeck and EssayWorkspace are presentational (data + callbacks); their containers hold the queries, so the screens can be rendered with sample data when no signed-in session is available.

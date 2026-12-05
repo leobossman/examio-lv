@@ -4,14 +4,16 @@ import { catalogFor } from "@/lib/exam-catalog";
 import { saveAttempt, explainTask } from "@/lib/learning.functions";
 import { strings, type LearningTask, type AttemptResult } from "@/lib/learning";
 import { learningQuery } from "@/lib/learning-query";
-import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSuspenseQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { LearningBoundary, SignInToStudy } from "@/components/LearningBoundary";
-import { motion, useMotionValue, useTransform, AnimatePresence, type PanInfo } from "framer-motion";
-import { Bot, Send, Check, X, RotateCcw, Mic, Sparkles, ChevronLeft, BookOpen, Calculator, Languages, Atom, FlaskConical, Leaf, Landmark, Users, Globe, Palette, PenTool, Code, type LucideIcon } from "lucide-react";
+import { motion } from "framer-motion";
+import { Bot, X, RotateCcw, Mic, Sparkles, ChevronLeft, BookOpen, Calculator, Languages, Atom, FlaskConical, Leaf, Landmark, Users, Globe, Palette, PenTool, Code, type LucideIcon } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { flashcards } from "@/lib/data";
+import { Flashcards } from "@/components/Flashcards";
+import { Essays } from "@/components/EssayWriter";
+import { flashcardsQuery } from "@/lib/study-queries";
 import { FocusTimer } from "@/components/HeaderTools";
 import { examSelections } from "@/lib/task-scope";
 import { checkAnswer, earnedPoints, isComplete, readableAnswer } from "@/lib/answer-check";
@@ -43,27 +45,6 @@ export const Route = createFileRoute("/macibas")({
   component: () => <LearningBoundary><Study /></LearningBoundary>,
 });
 
-type Score = { label: string; got: number; max: number }[];
-
-function gradeEssay(text: string): { scores: Score; note: string } {
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  const paras = text.split(/\n\s*\n/).filter((p) => p.trim()).length;
-  const c = Math.min(10, Math.round(words / 25));
-  const s = Math.min(8, paras * 2);
-  const errors = (text.match(/ ,|\s{2,}|\bi\b/g) || []).length;
-  const p = Math.max(0, 7 - errors);
-  return {
-    scores: [
-      { label: "Satura atklāsme", got: c, max: 10 },
-      { label: "Teksta uzbūve", got: s, max: 8 },
-      { label: "Pareizrakstība", got: p, max: 7 },
-    ],
-    note: words < 150
-      ? `Teksts ir ${words} vārdus garš — CE prasa vismaz 200. Izvērs argumentus ar piemēriem.`
-      : `Labs apjoms (${words} vārdi). Strukturē ievadu, ${paras < 3 ? "sadali tekstu vismaz 3 rindkopās" : "argumentus un nobeigumu skaidrāk"}.`,
-  };
-}
-
 const ESSAY_SUBJECTS = ["Latviešu valoda", "Angļu valoda", "Vēsture", "Sociālās zinības"];
 
 const ICONS: Record<string, LucideIcon> = {
@@ -82,6 +63,8 @@ function Study() {
   const mine = learning ? cat.subjects.filter(s => examSelections(learning.profile.exams).some(e => e.subject === s)) : [];
   const subject = search.prieksmets && mine.includes(search.prieksmets) ? search.prieksmets : null;
   const cardsMode = search.skats === "kartites";
+  // card counts for the subject grid of the Kartītes view
+  const deck = useQuery({ ...flashcardsQuery, enabled: !!learning && cardsMode });
   const setSubject = (next: string | null) => navigate({ to: ".", search: next ? { prieksmets: next, ...(search.skats ? { skats: search.skats } : {}) } : cardsMode ? { skats: "kartites" } : {} });
   const setTab = (tab: "uzdevumi" | "eseja" | "kartites") => navigate({ to: ".", replace: true, search: { ...(subject ? { prieksmets: subject } : {}), ...(tab === "uzdevumi" ? {} : { skats: tab }) } });
   const tasks = (learning?.tasks ?? []).filter((t) => t.grades.includes(grade));
@@ -121,7 +104,7 @@ function Study() {
             const list = tasks.filter((t) => t.subject === s);
             const Icon = ICONS[s] ?? BookOpen;
             const topics = new Set(list.map((t) => t.topic)).size;
-            const cards = flashcards.filter((c) => c.subject === s).length;
+            const cards = (deck.data?.cards ?? []).filter((c) => c.subject === s).length;
             return (
               <button key={s} disabled={cardsMode ? !cards : !list.length} onClick={() => setSubject(s)} className="group block text-left">
                 <Cover subject={s} className="h-full transition-colors duration-150 group-enabled:group-hover:border-foreground">
@@ -129,7 +112,7 @@ function Study() {
                     <Icon className="h-6 w-6 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-display text-lg font-semibold">{s}</span>
-                      <span className="text-sm text-muted-foreground">{cardsMode ? (cards ? `${cards} ${cards === 1 ? "kartīte" : "kartītes"}` : "Drīz būs") : list.length ? `${topics} ${topics === 1 ? "tēma" : "tēmas"}` : "Drīz būs"}</span>
+                      <span className="text-sm text-muted-foreground">{cardsMode ? (deck.isLoading ? "Ielādē…" : cards ? `${cards} ${cards === 1 ? "kartīte" : "kartītes"}` : "Drīz būs") : list.length ? `${topics} ${topics === 1 ? "tēma" : "tēmas"}` : "Drīz būs"}</span>
                     </span>
                     {list.length > 0 && <span className="font-mono text-sm font-bold">{pct(list)}%</span>}
                   </div>
@@ -154,7 +137,7 @@ function SubjectView({ subject, tasks, pct, onStart, tab, setTab }: { tab: "uzde
           <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`rounded-sm border px-5 py-2 font-semibold transition-colors duration-150 ${tab === k ? "border-border bg-card" : "border-transparent text-muted-foreground"}`}>{l}</button>
         ))}
       </div>
-      {tab === "eseja" && essay ? <Essay subject={subject} /> : tab === "kartites" ? <Cards subject={subject} /> : (
+      {tab === "eseja" && essay ? <Essays subject={subject} /> : tab === "kartites" ? <><VoiceAnswer /><Flashcards subject={subject} /></> : (
         !topics.length ? <p className="card-surface p-6 text-muted-foreground">Šim priekšmetam un līmenim uzdevumu vēl nav.</p> :
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {topics.map((topic) => {
@@ -282,123 +265,6 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
         </motion.div>
       )}
     </>
-  );
-}
-
-function Essay({ subject }: { subject: string }) {
-  const english = subject === "Angļu valoda";
-  const [text, setText] = useState("");
-  const [result, setResult] = useState<ReturnType<typeof gradeEssay> | null>(null);
-  const total = result?.scores.reduce((a, s) => a + s.got, 0) ?? 0;
-
-  return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      <div className="card-surface p-6">
-        <div className="text-xs font-semibold uppercase tracking-wider text-primary-strong">{subject}</div>
-        <h2 className="mt-2 text-lg font-bold">{english ? "“Does technology bring people closer together or push them apart?”" : "„Vai tehnoloģijas tuvina vai attālina cilvēkus?”"}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{english ? "Uzraksti argumentētu eseju angļu valodā (200–250 vārdi)." : "Uzraksti argumentētu eseju (200–250 vārdi)."}</p>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={14}
-          placeholder="Sāc rakstīt savu eseju šeit…"
-          className="mt-4 w-full resize-none rounded-xl border bg-background p-4 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-ring" />
-        <div className="mt-3 flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">{text.trim().split(/\s+/).filter(Boolean).length} vārdi</span>
-          <Button variant="cta" disabled={!text.trim()} onClick={() => setResult(gradeEssay(text))}><Send /> Iesniegt vērtēšanai</Button>
-        </div>
-      </div>
-
-      <aside className="card-surface h-fit p-5 lg:sticky lg:top-24">
-        <div className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-md bg-brand text-primary-foreground"><Bot className="h-5 w-5" /></span>
-          <div><div className="font-semibold">AI pasniedzējs</div><div className="text-xs text-muted-foreground">VISC kritēriji</div></div>
-        </div>
-        {!result ? (
-          <p className="mt-4 rounded-sm border border-teal bg-teal-soft p-4 text-sm">Uzraksti eseju un iesniedz — es novērtēšu to pēc oficiālajiem VISC kritērijiem.</p>
-        ) : (
-          <div className="mt-4 space-y-4">
-            <div className="rounded-xl bg-brand p-4 text-primary-foreground">
-              <div className="text-xs font-semibold">Kopā</div>
-              <div className="font-mono text-3xl font-bold tabular-nums">{total} / 25</div>
-            </div>
-            {result.scores.map((s) => (
-              <div key={s.label} className="text-sm">
-                <div className="mb-1 flex justify-between"><span>{s.label}</span><b className="font-mono">{s.got}/{s.max}</b></div>
-                <Squares pct={(s.got / s.max) * 100} cells={s.max} label={`${s.label}: ${s.got} no ${s.max}`} />
-              </div>
-            ))}
-            <p className="rounded-xl bg-muted p-3 text-sm">{result.note}</p>
-          </div>
-        )}
-      </aside>
-    </div>
-  );
-}
-
-function Cards({ subject }: { subject: string }) {
-  const [i, setI] = useState(0);
-  const [known, setKnown] = useState(0);
-  const cards = flashcards.filter((c) => c.subject === subject);
-  const done = i >= cards.length;
-  if (!cards.length) return <p className="card-surface p-6 text-muted-foreground">Šim priekšmetam kartīšu vēl nav.</p>;
-
-  const swipe = (right: boolean) => { if (right) setKnown((k) => k + 1); setI((n) => n + 1); };
-
-  return (
-    <div className="mx-auto max-w-sm">
-      <VoiceAnswer />
-      <div className="mb-4 flex justify-between text-sm text-muted-foreground">
-        <span>{Math.min(i + 1, cards.length)} / {cards.length}</span><span className="font-semibold text-success">Zinu: {known}</span>
-      </div>
-      <div className="relative h-96">
-        <AnimatePresence>
-          {done ? (
-            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="card-surface grid h-full place-items-center p-6 text-center">
-              <div>
-                <div className="font-mono text-4xl font-bold tabular-nums">{known}/{cards.length}</div>
-                <p className="mt-2 text-muted-foreground">kartītes zināji</p>
-                <Button variant="cta" className="mt-6" onClick={() => { setI(0); setKnown(0); }}><RotateCcw /> Vēlreiz</Button>
-              </div>
-            </motion.div>
-          ) : (
-            cards.slice(i, i + 2).reverse().map((c, idx, arr) => (
-              <SwipeCard key={i + (arr.length - 1 - idx)} card={c} top={idx === arr.length - 1} onSwipe={swipe} />
-            ))
-          )}
-        </AnimatePresence>
-      </div>
-      {!done && (
-        <div className="mt-6 flex justify-center gap-6">
-          <button onClick={() => swipe(false)} className="grid h-14 w-14 place-items-center rounded-md border-2 border-destructive text-destructive"><X /></button>
-          <button onClick={() => swipe(true)} className="grid h-14 w-14 place-items-center rounded-md border-2 border-success text-success"><Check /></button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SwipeCard({ card, top, onSwipe }: { card: (typeof flashcards)[0]; top: boolean; onSwipe: (r: boolean) => void }) {
-  const [flip, setFlip] = useState(false);
-  const x = useMotionValue(0);
-  const rotate = useTransform(x, [-200, 200], [-18, 18]);
-  const yes = useTransform(x, [20, 120], [0, 1]);
-  const no = useTransform(x, [-120, -20], [1, 0]);
-  const end = (_: unknown, info: PanInfo) => {
-    if (info.offset.x > 110) onSwipe(true);
-    else if (info.offset.x < -110) onSwipe(false);
-  };
-  return (
-    <motion.div
-      className="card-surface absolute inset-0 flex cursor-grab touch-none select-none flex-col items-center justify-center p-8 text-center active:cursor-grabbing"
-      style={{ x, rotate, zIndex: top ? 2 : 1 }}
-      drag={top ? "x" : false} dragConstraints={{ left: 0, right: 0 }} onDragEnd={end}
-      initial={{ scale: top ? 1 : 0.95, y: top ? 0 : 12 }} animate={{ scale: top ? 1 : 0.95, y: top ? 0 : 12 }}
-      exit={{ x: x.get() >= 0 ? 400 : -400, opacity: 0, transition: { duration: 0.25 } }}
-      onClick={() => setFlip((f) => !f)}>
-      <motion.span style={{ opacity: yes }} className="absolute left-5 top-5 rounded-lg border-2 border-success px-2 font-bold text-success">ZINU</motion.span>
-      <motion.span style={{ opacity: no }} className="absolute right-5 top-5 rounded-lg border-2 border-destructive px-2 font-bold text-destructive">NEZINU</motion.span>
-      <span className="text-xs font-semibold uppercase tracking-wider text-primary-strong">{card.subject}</span>
-      <div className="mt-4 font-mono text-2xl font-bold tabular-nums">{flip ? card.back : card.front}</div>
-      <span className="mt-6 text-xs text-muted-foreground">{flip ? "Atbilde" : "Pieskaries, lai apgrieztu"}</span>
-    </motion.div>
   );
 }
 

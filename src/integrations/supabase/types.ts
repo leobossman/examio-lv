@@ -181,6 +181,220 @@ export type Database = {
         }
         Relationships: []
       }
+      essay_prompts: {
+        Row: {
+          created_at: string
+          id: string
+          level: string
+          max_words: number
+          min_words: number
+          prompt: string
+          rubric: NonNullable<Json>
+          source: string
+          status: string
+          subject: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          level: string
+          max_words?: number
+          min_words?: number
+          prompt: string
+          rubric?: NonNullable<Json>
+          source?: string
+          status?: string
+          subject: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          level?: string
+          max_words?: number
+          min_words?: number
+          prompt?: string
+          rubric?: NonNullable<Json>
+          source?: string
+          status?: string
+          subject?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      essay_submissions: {
+        Row: {
+          created_at: string
+          id: string
+          prompt_id: string
+          result: Json | null
+          text: string
+          total: number | null
+          user_id: string
+          word_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          prompt_id: string
+          result?: Json | null
+          text: string
+          total?: number | null
+          user_id: string
+          word_count?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          prompt_id?: string
+          result?: Json | null
+          text?: string
+          total?: number | null
+          user_id?: string
+          word_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "essay_submissions_prompt_id_fkey"
+            columns: ["prompt_id"]
+            isOneToOne: false
+            referencedRelation: "essay_prompts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "essay_submissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flashcard_days: {
+        Row: {
+          day: string
+          reviews: number
+          user_id: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          reviews?: number
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          day?: string
+          reviews?: number
+          user_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcard_days_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flashcard_reviews: {
+        Row: {
+          card_id: string
+          created_at: string
+          due_at: string
+          ease: number
+          interval_days: number
+          last_reviewed_at: string
+          reps: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          created_at?: string
+          due_at?: string
+          ease?: number
+          interval_days?: number
+          last_reviewed_at?: string
+          reps?: number
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          due_at?: string
+          ease?: number
+          interval_days?: number
+          last_reviewed_at?: string
+          reps?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcard_reviews_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "flashcards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flashcard_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flashcards: {
+        Row: {
+          back: string
+          created_at: string
+          front: string
+          id: string
+          level: string
+          source: string
+          status: string
+          subject: string
+          topic: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          back: string
+          created_at?: string
+          front: string
+          id?: string
+          level: string
+          source?: string
+          status?: string
+          subject: string
+          topic?: string
+          updated_at?: string
+        }
+        Update: {
+          back?: string
+          created_at?: string
+          front?: string
+          id?: string
+          level?: string
+          source?: string
+          status?: string
+          subject?: string
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           baseline: string | null
@@ -356,6 +570,10 @@ export type Database = {
     }
     Functions: {
       compute_xp: { Args: { p_user: string }; Returns: number }
+      content_matches_profile: {
+        Args: { p_level: string; p_subject: string; p_user: string }
+        Returns: boolean
+      }
       finish_duel: {
         Args: { p_answers: Json; p_duel_id: string; p_user_id: string }
         Returns: Json
@@ -409,6 +627,19 @@ export type Database = {
         }
         Returns: Json
       }
+      record_flashcard_review: {
+        Args: {
+          p_card_id: string
+          p_ease: number
+          p_interval_days: number
+          p_new_limit: number
+          p_reps: number
+          p_user_id: string
+          p_xp: number
+          p_xp_cap: number
+        }
+        Returns: Json
+      }
       record_graded_attempt: {
         Args: {
           p_correct: boolean
@@ -420,6 +651,16 @@ export type Database = {
         Returns: Json
       }
       refund_tutor_message: { Args: { p_user_id: string }; Returns: undefined }
+      start_essay_submission: {
+        Args: {
+          p_limit: number
+          p_prompt_id: string
+          p_text: string
+          p_user_id: string
+          p_word_count: number
+        }
+        Returns: string
+      }
       task_matches_profile: {
         Args: {
           p_grades: string[]
