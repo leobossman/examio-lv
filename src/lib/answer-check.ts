@@ -84,6 +84,8 @@ export function checkParts(task: CheckTask, answer: string): boolean[] {
       const x = parseNumber(answer, unit), a = parseNumber(task.answer, unit);
       return [x !== null && a !== null && Math.abs(x - a) <= tolerance + 1e-9];
     }
+    // "tesla/T": any alternative counts; the whole text is also accepted, so a student may type "1/2" in full
+    case 'short': return [same(answer, task.answer) || task.answer.split('/').some(alt => same(answer, alt))];
     default: return [same(answer, task.answer)];
   }
 }
@@ -119,6 +121,7 @@ export function readableAnswer(task: { type: string; options?: unknown }, raw: s
   if (!raw.trim()) return '';
   const parts = splitParts(raw);
   switch (task.type) {
+    case 'short': return raw.split('/').map(x => x.trim()).filter(Boolean).join(' / ');
     case 'multi': return parts.filter(p => p.trim()).join('; ');
     case 'tf': return parts.map((p, i) => `${i + 1}. ${p.trim().toUpperCase() === 'P' ? 'Patiess' : p.trim().toUpperCase() === 'A' ? 'Aplams' : '—'}`).join('; ');
     case 'match': { const { left, right } = matchSides(task.options); return [...matchPairs(raw)].map(([l, r]) => `${left[Number(l) - 1] ?? l} → ${(r && right[LETTERS.indexOf(r)]) || '—'}`).join('; '); }

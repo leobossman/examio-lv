@@ -13,7 +13,7 @@ import { examSelections } from "@/lib/task-scope";
 import { learningQuery } from "@/lib/learning-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { LearningBoundary } from "@/components/LearningBoundary";
-import { catalogFor, examDate, nextExamYears } from "@/lib/exam-catalog";
+import { catalogFor, nextExam } from "@/lib/exam-catalog";
 import { Cover, Squares, levelLabel } from "@/components/exam-ui";
 
 export const Route = createFileRoute("/")({
@@ -73,7 +73,7 @@ function Dashboard() {
         {([
           [Flame, data?.profile.streak ?? 0, "dienas sērija"],
           [Zap, weeklyXp(attempts), "XP šonedēļ"],
-          [CalendarClock, days ?? "…", "dienas līdz CE"],
+          [CalendarClock, days === undefined ? "…" : days ? days.days : "—", days?.estimate ? "dienas līdz CE (aptuvens datums)" : "dienas līdz CE"],
         ] as const).map(([Icon, value, label]) => (
           <div key={label} className="card-surface min-w-0 p-4 md:p-6">
             <Icon className="h-5 w-5 text-primary-strong" strokeWidth={1.5} />
@@ -197,12 +197,11 @@ function Dashboard() {
   );
 }
 
+/** undefined while loading, null when no chosen exam has a date ahead. */
 function useDaysToExam(exams: Exam[]) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => setNow(Date.now()), []);
-  if (now === null) return null;
-  const year = exams.find((e) => e.year)?.year ?? nextExamYears()[0]!;
-  const dates = (exams.length ? exams : [{ subject: "Matemātika" } as Exam])
-    .map((e) => examDate(e.subject, e.year ?? year).getTime()).filter((t) => t > now).sort((a, b) => a - b);
-  return dates[0] ? Math.ceil((dates[0] - now) / 86_400_000) : 0;
+  if (now === null) return undefined;
+  const next = nextExam(exams.length ? exams : [{ subject: "Matemātika" }], now);
+  return next ? { days: Math.ceil((next.date.getTime() - now) / 86_400_000), estimate: next.estimate } : null;
 }

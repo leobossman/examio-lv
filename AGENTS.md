@@ -47,3 +47,5 @@ use the editor.
 - The AI tutor chat is one panel (src/components/TutorPanel.tsx) lazy-mounted in __root and opened with openTutor() from src/lib/tutor-store.ts, because fullscreen sessions render outside AppShell; its prompt, limits and history size live in src/lib/tutor.ts.
 - askTutor counts each message through the service-only RPC use_tutor_message before calling the model and adds the correct answer to the prompt only when a saved attempt exists for that task, so neither the daily limit nor the answer can be unlocked from the client.
 - Chat surfaces are composed from src/components/ai-elements (installed AI Elements), styled with the project tokens rather than hand-built message or composer primitives.
+- public.has_role is SECURITY INVOKER: RLS on user_roles limits it to the caller's own roles, so never make it SECURITY DEFINER again or call it to check another user from a signed-in client.
+- Exam days live only in the schedule tables in src/lib/exam-catalog.ts; countdowns use nextExam(), which returns null when a chosen level has no centralized exam and flags years after the schedule's own as estimates.

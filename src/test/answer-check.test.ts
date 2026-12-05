@@ -10,6 +10,16 @@ describe('checkAnswer', () => {
     expect(checkAnswer({ type: 'short', answer: '−1 000,5' }, '-1000.5')).toEqual(ok(1, 1));
     expect(checkAnswer({ type: 'short', answer: '2' }, '')).toEqual(ok(0, 1));
   });
+  it('short: any alternative separated by "/" is correct', () => {
+    expect(checkAnswer({ type: 'short', answer: 'tesla/T' }, 'T')).toEqual(ok(1, 1));
+    expect(checkAnswer({ type: 'short', answer: 'tesla/T' }, ' Tesla ')).toEqual(ok(1, 1));
+    expect(checkAnswer({ type: 'short', answer: '+7/7' }, '7')).toEqual(ok(1, 1));
+    expect(checkAnswer({ type: 'short', answer: '+7/7' }, '+7')).toEqual(ok(1, 1));
+    expect(checkAnswer({ type: 'short', answer: 'tesla/T' }, 'volts')).toEqual(ok(0, 1));
+    expect(checkAnswer({ type: 'short', answer: 'tesla/T' }, '')).toEqual(ok(0, 1));
+    expect(readableAnswer({ type: 'short' }, 'tesla/T')).toBe('tesla / T');
+    expect(readableAnswer({ type: 'short' }, '7')).toBe('7');
+  });
   it('open is never auto-correct', () => expect(checkAnswer({ type: 'open', answer: 'x' }, 'x').correct).toBe(false));
   it('multi: same set in any order, nothing extra or missing', () => {
     const t = { type: 'multi', answer: '2|3', options: ['2', '3', '4', '9'] };
