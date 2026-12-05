@@ -53,6 +53,8 @@
 
 /* "Eksāmena lapa": paper, ink, red pen. All text pairs checked for WCAG AA. */
 :root {
+  --night-light-amber: rgb(255, 147, 41);
+  --night-light-opacity: 0.2;
   --radius: 6px;
   --background: oklch(0.98 0.007 81); /* paper #FBF8F3 */
   --foreground: oklch(0.226 0.014 292); /* ink #1C1B22 */
@@ -134,6 +136,16 @@
 @media print {
   .no-print { display: none !important; }
   body { background: white !important; color: black !important; }
+}
+
+.night-light-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483647;
+  background: var(--night-light-amber);
+  mix-blend-mode: multiply;
+  opacity: var(--night-light-opacity);
 }
 
 @layer base {

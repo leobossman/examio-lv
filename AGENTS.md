@@ -53,3 +53,4 @@ use the editor.
 - Flashcard scheduling is nextReview in src/lib/flashcards.ts; the service-only RPC record_flashcard_review only stores it and enforces access, the due date, the daily new-card limit and the XP cap, and compute_xp sums flashcard_days — so flashcard XP cannot be written from the client.
 - gradeEssay reserves a daily grading by saving the submission through the service-only RPC start_essay_submission before calling the model and deletes it when grading fails, so parallel requests cannot pass the limit and failed gradings do not count.
 - FlashcardDeck and EssayWorkspace are presentational (data + callbacks); their containers hold the queries, so the screens can be rendered with sample data when no signed-in session is available.
+- Night light uses one root overlay and a shared local preference store; the head bootstrap reuses its pure normalization/opacity functions so saved settings apply before paint on every route.

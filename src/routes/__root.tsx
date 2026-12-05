@@ -1,4 +1,5 @@
 import { useTutor } from "@/lib/tutor-store";
+import { NIGHT_LIGHT_BOOTSTRAP, startNightLight } from "@/lib/night-light";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -117,12 +118,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="lv">
+    <html lang="lv" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: NIGHT_LIGHT_BOOTSTRAP }} />
         <HeadContent />
       </head>
       <body>
         {children}
+        <div aria-hidden="true" className="night-light-overlay no-print" />
         <Scripts />
       </body>
     </html>
@@ -132,6 +135,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  useEffect(() => startNightLight(), []);
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (!['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) return;

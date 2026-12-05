@@ -22,3 +22,4 @@
 - [x] Īstas kartītes (SM-2, 20 jaunas dienā, +2 XP līdz 40 dienā, admin cilne) un īsti rakstu darbi (AI vērtēšana pēc rubrikas, 5 dienā, vēsture, melnraksts ierīcē); noteikumi, datubāzes limiti, AI vērtējums un izskats ar parauga datiem (dators, 375px) pārbaudīti.
 - [ ] Kartītes un rakstu darbi pierakstītā kontā (īsti dati lapā Mācības, admin cilne „Kartītes”) nav izmēģināti — ārējais Supabase neļauj izveidot pārbaudes sesiju; īpašniekam jāizmēģina.
 - [ ] Saturs: kartīšu tabula ir tukša; rakstu darbu tēmas ir tikai divi piemēri līmenim „Optimālais” — īpašnieks pievieno pārējo.
+- [x] Nakts gaisma: kopīgs pārklājums visām lapām, saglabāti iestatījumi pirms pirmās attēlošanas, 20:00–7:00 režīms; 7 testi un datorā/375px abās tēmās pārbaudītas vadīklas.

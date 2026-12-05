@@ -6,6 +6,7 @@ import { learningQuery } from "@/lib/learning-query";
 import { supabase } from "@/integrations/supabase/client";
 import { openTutor } from "@/lib/tutor-store";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { NightLightControls } from "@/components/NightLightControls";
 
 type Item = { to: "/" | "/macibas" | "/mans-plans" | "/simulators" | "/dueli" | "/profils" | "/vecakiem" | "/cenas"; label: string; short?: string; icon: LucideIcon; cards?: true };
 
@@ -110,7 +111,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
         <div className="my-2 border-t" />
         {sidebarExtra.map(link)}
       </nav>
-      <div className="shrink-0 space-y-1 border-t p-2">
+      <div className="max-h-[50dvh] shrink-0 space-y-1 overflow-y-auto border-t p-2">
         <div className={`flex gap-3 px-3 py-2 font-mono text-xs tabular-nums text-muted-foreground ${collapsed ? "flex-col items-center !px-0" : "items-center"}`}>
           <span className="flex items-center gap-1" title="Dienas sērija"><Flame className="h-4 w-4 text-primary-strong" strokeWidth={1.5} />{data?.profile.streak ?? 0}{!collapsed && " d."}</span>
           <span className="flex items-center gap-1" title="XP kopā"><Zap className="h-4 w-4 text-primary-strong" strokeWidth={1.5} />{collapsed ? "" : `${data?.profile.xp ?? 0} XP`}</span>
@@ -119,6 +120,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
           {dark ? <Sun className="h-5 w-5 shrink-0" strokeWidth={1.5} /> : <Moon className="h-5 w-5 shrink-0" strokeWidth={1.5} />}
           {!collapsed && (dark ? "Gaišais režīms" : "Tumšais režīms")}
         </button>
+        <NightLightControls collapsed={collapsed} />
         <button onClick={signOut} title="Iziet" className={`${row} ${fit} hover:!text-destructive`}>
           <LogOut className="h-5 w-5 shrink-0" strokeWidth={1.5} />{!collapsed && "Iziet"}
         </button>
@@ -149,7 +151,7 @@ function BottomBar() {
         <SheetTrigger asChild>
           <button className={`${bookmark} ${moreItems.some(isActive) ? bookmarkActive : ""}`}><Menu className="h-5 w-5" strokeWidth={1.5} />Vairāk</button>
         </SheetTrigger>
-        <SheetContent side="bottom" className="rounded-t-md pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto rounded-t-md pb-[calc(env(safe-area-inset-bottom)+1rem)]">
           <SheetHeader className="text-left">
             <SheetTitle className="font-display">{data?.profile.display_name || "Vairāk"}</SheetTitle>
             <p className="flex items-center gap-4 font-mono text-xs tabular-nums text-muted-foreground">
@@ -168,6 +170,7 @@ function BottomBar() {
               {dark ? <Sun className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} /> : <Moon className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />}
               {dark ? "Gaišais režīms" : "Tumšais režīms"}
             </button>
+            <NightLightControls />
             <button onClick={signOut} className={`${sheetRow} text-destructive`}><LogOut className="h-5 w-5" strokeWidth={1.5} />Iziet</button>
           </div>
         </SheetContent>
