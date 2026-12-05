@@ -17,7 +17,17 @@ import { examSelections } from "@/lib/task-scope";
 import { normalizeGradedAnswer } from "@/lib/simulator";
 import { Choices, Cover, DrawCheck, Squares, TaskSheet } from "@/components/exam-ui";
 
+type StudySearch = { prieksmets?: string; skats?: "eseja" | "kartites"; tema?: string };
+
 export const Route = createFileRoute("/macibas")({
+  validateSearch: (s: Record<string, unknown>): StudySearch => {
+    const out: StudySearch = {};
+    const subject = s["prieksmets"], view = s["skats"], topic = s["tema"];
+    if (typeof subject === "string" && subject) out.prieksmets = subject;
+    if (view === "eseja" || view === "kartites") out.skats = view;
+    if (typeof topic === "string" && topic) out.tema = topic;
+    return out;
+  },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -64,50 +74,60 @@ const ICONS: Record<string, LucideIcon> = {
 function Study() {
   const { data: learning } = useSuspenseQuery(learningQuery);
   const grade = learning?.profile?.grade ?? "";
-  const [subject, setSubject] = useState<string | null>(null);
-  const [session, setSession] = useState<{ topic: string; tasks: LearningTask[]; practice: boolean } | null>(null);
-  if (!learning) return <AppShell><SignInToStudy /></AppShell>;
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const cat = catalogFor(grade);
-  const mine = cat.subjects.filter(s => examSelections(learning.profile.exams).some(e => e.subject === s));
-  const tasks = learning.tasks.filter((t) => t.grades.includes(grade));
-  const solved = new Set(learning.attempts.filter((a) => a.correct).map((a) => a.task_id));
+  const mine = learning ? cat.subjects.filter(s => examSelections(learning.profile.exams).some(e => e.subject === s)) : [];
+  const subject = search.prieksmets && mine.includes(search.prieksmets) ? search.prieksmets : null;
+  const cardsMode = search.skats === "kartites";
+  const setSubject = (next: string | null) => navigate({ to: ".", search: next ? { prieksmets: next, ...(search.skats ? { skats: search.skats } : {}) } : cardsMode ? { skats: "kartites" } : {} });
+  const setTab = (tab: "uzdevumi" | "eseja" | "kartites") => navigate({ to: ".", replace: true, search: { ...(subject ? { prieksmets: subject } : {}), ...(tab === "uzdevumi" ? {} : { skats: tab }) } });
+  const tasks = (learning?.tasks ?? []).filter((t) => t.grades.includes(grade));
+  const solved = new Set((learning?.attempts ?? []).filter((a) => a.correct).map((a) => a.task_id));
   const pct = (list: LearningTask[]) => list.length ? Math.round(list.filter((t) => solved.has(t.id)).length / list.length * 100) : 0;
-  const start = (topic: string) => {
-    const pool = tasks.filter((t) => t.subject === subject && t.topic === topic).sort((a, b) => Math.abs(a.difficulty - (learning.profile.starting_difficulty ?? 1)) - Math.abs(b.difficulty - (learning.profile.starting_difficulty ?? 1)));
+  const build = (topic: string) => {
+    const level = learning?.profile.starting_difficulty ?? 1;
+    const pool = tasks.filter((t) => t.subject === subject && t.topic === topic).sort((a, b) => Math.abs(a.difficulty - level) - Math.abs(b.difficulty - level));
     const open = pool.filter((t) => !solved.has(t.id));
     // every task in the topic is solved: repeat them as practice, checked here without saving a second attempt
-    setSession({ topic, tasks: (open.length ? open : pool).slice(0, 10), practice: !open.length });
+    return pool.length ? { topic, tasks: (open.length ? open : pool).slice(0, 10), practice: !open.length } : null;
   };
+  // a "tema" in the URL (the dashboard's "Sākt") opens that topic's session straight away
+  const [session, setSession] = useState<{ topic: string; tasks: LearningTask[]; practice: boolean } | null>(() => search.tema ? build(search.tema) : null);
+  if (!learning) return <AppShell><SignInToStudy /></AppShell>;
+  const start = (topic: string) => setSession(build(topic));
+  const close = () => { setSession(null); if (search.tema) navigate({ to: ".", replace: true, search: subject ? { prieksmets: subject } : {} }); };
   if (session && subject) return <Session subject={subject} topic={session.topic} tasks={session.tasks} practice={session.practice}
-    onClose={() => setSession(null)} onAgain={() => start(session.topic)} />;
+    onClose={close} onAgain={() => start(session.topic)} />;
 
   return (
     <AppShell>
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           {subject ? <button onClick={() => setSubject(null)} className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-primary-strong"><ChevronLeft className="h-4 w-4" /> Visi priekšmeti</button> : null}
-          <h1 className="text-2xl font-bold md:text-3xl">{subject ?? "Mācības"}</h1>
+          <h1 className="text-2xl font-bold md:text-3xl">{subject ?? (cardsMode ? "Kartītes" : "Mācības")}</h1>
           <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
             <span>{cat.label}</span>
           </div>
         </div>
         <FocusTimer />
       </div>
-      {subject ? <SubjectView subject={subject} tasks={tasks.filter((t) => t.subject === subject)} pct={pct} onStart={start} />
+      {subject ? <SubjectView tab={search.skats ?? "uzdevumi"} setTab={setTab} subject={subject} tasks={tasks.filter((t) => t.subject === subject)} pct={pct} onStart={start} />
         : !mine.length ? <div className="card-surface p-6"><p className="text-muted-foreground">Profilā vēl nav izvēlēts neviens eksāmens.</p><Button asChild className="mt-4"><Link to="/profils">Izvēlēties eksāmenus</Link></Button></div>
         : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {mine.map((s) => {
             const list = tasks.filter((t) => t.subject === s);
             const Icon = ICONS[s] ?? BookOpen;
             const topics = new Set(list.map((t) => t.topic)).size;
+            const cards = flashcards.filter((c) => c.subject === s).length;
             return (
-              <button key={s} disabled={!list.length} onClick={() => setSubject(s)} className="group block text-left">
+              <button key={s} disabled={cardsMode ? !cards : !list.length} onClick={() => setSubject(s)} className="group block text-left">
                 <Cover subject={s} className="h-full transition-colors duration-150 group-enabled:group-hover:border-foreground">
                   <div className="flex items-center gap-3">
                     <Icon className="h-6 w-6 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-display text-lg font-semibold">{s}</span>
-                      <span className="text-sm text-muted-foreground">{list.length ? `${topics} ${topics === 1 ? "tēma" : "tēmas"}` : "Drīz būs"}</span>
+                      <span className="text-sm text-muted-foreground">{cardsMode ? (cards ? `${cards} ${cards === 1 ? "kartīte" : "kartītes"}` : "Drīz būs") : list.length ? `${topics} ${topics === 1 ? "tēma" : "tēmas"}` : "Drīz būs"}</span>
                     </span>
                     {list.length > 0 && <span className="font-mono text-sm font-bold">{pct(list)}%</span>}
                   </div>
@@ -121,8 +141,7 @@ function Study() {
   );
 }
 
-function SubjectView({ subject, tasks, pct, onStart }: { subject: string; tasks: LearningTask[]; pct: (l: LearningTask[]) => number; onStart: (topic: string) => void }) {
-  const [tab, setTab] = useState<"uzdevumi" | "eseja" | "kartites">("uzdevumi");
+function SubjectView({ subject, tasks, pct, onStart, tab, setTab }: { tab: "uzdevumi" | "eseja" | "kartites"; setTab: (t: "uzdevumi" | "eseja" | "kartites") => void; subject: string; tasks: LearningTask[]; pct: (l: LearningTask[]) => number; onStart: (topic: string) => void }) {
   const essay = ESSAY_SUBJECTS.includes(subject);
   const tabs: [typeof tab, string][] = [["uzdevumi", "Uzdevumi"], ...(essay ? [["eseja", "Eseja"] as [typeof tab, string]] : []), ["kartites", "Kartītes"]];
   const topics = [...new Set(tasks.map((t) => t.topic))];

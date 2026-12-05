@@ -41,3 +41,5 @@ use the editor.
 - Profile columns the signed-in role cannot write (starting_difficulty, xp, streak) are written only in server functions with the service client, scoped to the caller's id — column grants reject them from the user client.
 - Onboarding skips the diagnostic only when diagnosticSubjects() finds no chosen exam with 10 quick tasks; the server function and the profiles trigger both re-check it so a client cannot skip an available test.
 - eligibleTasks queries only the profile's subjects and levels, and single-task endpoints use eligibleTask — never load the whole tasks table per request.
+- Navigation lists (sidebar, phone tab bar, "Vairāk" sheet) are defined once in src/components/AppShell.tsx, which every signed-in page wraps itself in, so a new page is added to the menus in one place.
+- /macibas keeps the open subject, tab and auto-started topic in the URL search (prieksmets, skats, tema) so the dashboard and the Kartītes menu item can deep-link into it.

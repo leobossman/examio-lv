@@ -25,3 +25,10 @@ export function summarize(attempts: Attempt[], tasks: LearningTask[], now = new 
     projected: subjects.map(subject => ({ subject, score: percentage(attempts.filter(a => byId.get(a.task_id)?.subject === subject)) })),
     weakSpots: topics.map(topic => ({ topic, value: percentage(attempts.filter(a => byId.get(a.task_id)?.topic === topic)) })).filter(t => t.value < 80).sort((a, b) => a.value - b.value) };
 }
+/** XP from tasks solved since Monday (Riga time): 10 per solved task, the same rate as public.compute_xp. Duel XP is not included. */
+export function weeklyXp(attempts: Attempt[], now = new Date()) {
+  const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Europe/Riga' }).format(now);
+  const sinceMonday = Math.max(0, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(weekday));
+  const days = new Set(Array.from({ length: sinceMonday + 1 }, (_, i) => dayKey(new Date(now.getTime() - i * 86400000))));
+  return new Set(attempts.filter(a => a.correct && days.has(dayKey(new Date(a.created_at)))).map(a => a.task_id)).size * 10;
+}

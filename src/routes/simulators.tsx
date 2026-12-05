@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AppShell } from "@/components/AppShell";
 import { useEffect, useState } from "react";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -77,7 +78,7 @@ function Sim() {
   if (!running) {
     const empty = tasks && tasks.every((p) => !p.length);
     return (
-      <div className="grid min-h-screen place-items-center bg-background p-6">
+      <AppShell><div className="grid place-items-center md:py-8">
         <div className="card-surface w-full max-w-lg p-8 text-center">
           <p className="font-mono text-xs font-medium uppercase tracking-widest text-muted-foreground">Valsts pārbaudes darbs</p>
           <h1 className="mt-2 text-2xl font-semibold">CE simulators</h1>
@@ -98,7 +99,7 @@ function Sim() {
             <Button variant="cta" disabled={!exam || start.isPending} onClick={() => exam && start.mutate(exam)}>{start.isPending ? "Ielādē…" : "Sākt eksāmenu"}</Button>
           </div>
         </div>
-      </div>
+      </div></AppShell>
     );
   }
 
@@ -157,7 +158,7 @@ function Results({ result, exam, onAgain }: { result: Result; exam: Exam; onAgai
   const m = useMutation({ mutationFn: (x: { taskId: string; answer: string }) => explain({ data: x }), onSuccess: (r, x) => setTexts((t) => ({ ...t, [x.taskId]: r.text })) });
   const total = result.seconds.reduce((a, b) => a + b, 0);
   return (
-    <div className="min-h-screen bg-background p-6">
+    <AppShell>
       <div className="mx-auto max-w-2xl space-y-6">
         <div className="card-surface p-8 text-center">
           <p className="text-sm font-semibold text-primary-strong">{exam.subject} · {exam.level}</p>
@@ -196,6 +197,6 @@ function Results({ result, exam, onAgain }: { result: Result; exam: Exam; onAgai
           <Button asChild variant="cta" className="flex-1"><Link to="/">Uz paneli</Link></Button>
         </div>
       </div>
-    </div>
+    </AppShell>
   );
 }
