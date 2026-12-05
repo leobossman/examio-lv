@@ -42,7 +42,7 @@ function Page() {
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
-    if (error) return setErr(error.message);
+    if (error) return setErr(/different|same/i.test(error.message) ? "Jaunajai parolei jāatšķiras no iepriekšējās." : "Neizdevās saglabāt paroli. Atver saiti no e-pasta vēlreiz.");
     nav({ to: "/" });
   }
 

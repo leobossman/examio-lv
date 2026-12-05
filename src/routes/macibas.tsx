@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { catalogFor } from "@/lib/exam-catalog";
 import { saveAttempt, explainTask } from "@/lib/learning.functions";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { flashcards } from "@/lib/data";
 import { FocusTimer } from "@/components/HeaderTools";
 import { examSelections } from "@/lib/task-scope";
+import { normalizeGradedAnswer } from "@/lib/simulator";
 import { Choices, Cover, DrawCheck, Squares, TaskSheet } from "@/components/exam-ui";
 
 export const Route = createFileRoute("/macibas")({
@@ -64,18 +65,20 @@ function Study() {
   const { data: learning } = useSuspenseQuery(learningQuery);
   const grade = learning?.profile?.grade ?? "";
   const [subject, setSubject] = useState<string | null>(null);
-  const [session, setSession] = useState<{ topic: string; tasks: LearningTask[] } | null>(null);
+  const [session, setSession] = useState<{ topic: string; tasks: LearningTask[]; practice: boolean } | null>(null);
   if (!learning) return <AppShell><SignInToStudy /></AppShell>;
   const cat = catalogFor(grade);
+  const mine = cat.subjects.filter(s => examSelections(learning.profile.exams).some(e => e.subject === s));
   const tasks = learning.tasks.filter((t) => t.grades.includes(grade));
   const solved = new Set(learning.attempts.filter((a) => a.correct).map((a) => a.task_id));
   const pct = (list: LearningTask[]) => list.length ? Math.round(list.filter((t) => solved.has(t.id)).length / list.length * 100) : 0;
   const start = (topic: string) => {
     const pool = tasks.filter((t) => t.subject === subject && t.topic === topic).sort((a, b) => Math.abs(a.difficulty - (learning.profile.starting_difficulty ?? 1)) - Math.abs(b.difficulty - (learning.profile.starting_difficulty ?? 1)));
     const open = pool.filter((t) => !solved.has(t.id));
-    setSession({ topic, tasks: (open.length ? open : pool).slice(0, 10) });
+    // every task in the topic is solved: repeat them as practice, checked here without saving a second attempt
+    setSession({ topic, tasks: (open.length ? open : pool).slice(0, 10), practice: !open.length });
   };
-  if (session && subject) return <Session subject={subject} topic={session.topic} tasks={session.tasks}
+  if (session && subject) return <Session subject={subject} topic={session.topic} tasks={session.tasks} practice={session.practice}
     onClose={() => setSession(null)} onAgain={() => start(session.topic)} />;
 
   return (
@@ -91,8 +94,9 @@ function Study() {
         <FocusTimer />
       </div>
       {subject ? <SubjectView subject={subject} tasks={tasks.filter((t) => t.subject === subject)} pct={pct} onStart={start} />
+        : !mine.length ? <div className="card-surface p-6"><p className="text-muted-foreground">Profilā vēl nav izvēlēts neviens eksāmens.</p><Button asChild className="mt-4"><Link to="/profils">Izvēlēties eksāmenus</Link></Button></div>
         : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cat.subjects.filter(s => examSelections(learning.profile.exams).some(e => e.subject === s)).map((s) => {
+          {mine.map((s) => {
             const list = tasks.filter((t) => t.subject === s);
             const Icon = ICONS[s] ?? BookOpen;
             const topics = new Set(list.map((t) => t.topic)).size;
@@ -129,7 +133,8 @@ function SubjectView({ subject, tasks, pct, onStart }: { subject: string; tasks:
           <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`rounded-sm border px-5 py-2 font-semibold transition-colors duration-150 ${tab === k ? "border-border bg-card" : "border-transparent text-muted-foreground"}`}>{l}</button>
         ))}
       </div>
-      {tab === "eseja" && essay ? <Essay /> : tab === "kartites" ? <Cards /> : (
+      {tab === "eseja" && essay ? <Essay subject={subject} /> : tab === "kartites" ? <Cards subject={subject} /> : (
+        !topics.length ? <p className="card-surface p-6 text-muted-foreground">Šim priekšmetam un līmenim uzdevumu vēl nav.</p> :
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {topics.map((topic) => {
             const list = tasks.filter((t) => t.topic === topic);
@@ -148,7 +153,7 @@ function SubjectView({ subject, tasks, pct, onStart }: { subject: string; tasks:
   );
 }
 
-function Session({ subject, topic, tasks, onClose, onAgain }: { subject: string; topic: string; tasks: LearningTask[]; onClose: () => void; onAgain: () => void }) {
+function Session({ subject, topic, tasks, practice, onClose, onAgain }: { subject: string; topic: string; tasks: LearningTask[]; practice: boolean; onClose: () => void; onAgain: () => void }) {
   const [i, setI] = useState(0);
   const [xp, setXp] = useState(0);
   const [right, setRight] = useState(0);
@@ -166,6 +171,7 @@ function Session({ subject, topic, tasks, onClose, onAgain }: { subject: string;
             <h2 className="mt-4 text-2xl font-bold">Sesija pabeigta!</h2>
             <p className="mt-2 text-muted-foreground">{topic} · {right} no {tasks.length} pareizi</p>
             <div className="mt-6 font-mono text-5xl font-bold tabular-nums text-primary-strong">+{xp} XP</div>
+            {practice && <p className="mt-2 text-sm text-muted-foreground">Atkārtošana — šie uzdevumi jau bija atrisināti, tāpēc XP netiek piešķirts.</p>}
             <div className="mt-8 grid gap-3">
               <Button variant="cta" size="lg" className="h-12 rounded-md" onClick={onAgain}><RotateCcw /> Vēlreiz</Button>
               <Button variant="outline" size="lg" className="h-12 rounded-md" onClick={onClose}>Uz tēmām</Button>
@@ -173,14 +179,14 @@ function Session({ subject, topic, tasks, onClose, onAgain }: { subject: string;
           </div>
         </div>
       ) : (
-        <SessionTask key={tasks[i]!.id} t={tasks[i]!} n={i + 1} subject={subject}
+        <SessionTask key={tasks[i]!.id} t={tasks[i]!} n={i + 1} subject={subject} practice={practice}
           onNext={(r) => { if (r?.correct) setRight((n) => n + 1); setXp((x) => x + (r?.xpEarned ?? 0)); setI((n) => n + 1); }} />
       )}
     </div>
   );
 }
 
-function SessionTask({ t, n, subject, onNext }: { t: LearningTask; n: number; subject: string; onNext: (r: AttemptResult | null) => void }) {
+function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: number; subject: string; practice: boolean; onNext: (r: AttemptResult | null) => void }) {
   const [val, setVal] = useState("");
   const [reveal, setReveal] = useState(false);
   const [selfPoints, setSelfPoints] = useState(0);
@@ -190,7 +196,14 @@ function SessionTask({ t, n, subject, onNext }: { t: LearningTask; n: number; su
   const submit = useServerFn(saveAttempt);
   const save = useMutation({ mutationFn: submit, onSuccess: (r) => { setResult(r); client.invalidateQueries({ queryKey: ["learning"] }); } });
   const explain = useMutation({ mutationFn: useServerFn(explainTask) });
-  const send = () => save.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.round((Date.now() - started) / 1000)), ...(t.type === "open" ? { selfPoints } : {}) } });
+  const send = () => {
+    if (practice) {
+      const correct = t.type === "open" ? selfPoints === t.points : normalizeGradedAnswer(val) === normalizeGradedAnswer(t.answer);
+      setResult({ id: "", correct, pointsEarned: t.type === "open" ? selfPoints : correct ? t.points : 0, xpEarned: 0 });
+      return;
+    }
+    save.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.round((Date.now() - started) / 1000)), ...(t.type === "open" ? { selfPoints } : {}) } });
+  };
   const ok = result?.correct;
   return (
     <>
@@ -231,7 +244,7 @@ function SessionTask({ t, n, subject, onNext }: { t: LearningTask; n: number; su
           className={`fixed inset-x-0 bottom-0 max-h-[70vh] overflow-y-auto rounded-t-md border-t-2 bg-card ${ok ? "border-success" : "border-destructive"}`}>
           <div className="mx-auto max-w-2xl px-4 py-5">
             <div className={`flex items-center gap-2 text-lg font-bold ${ok ? "text-success" : "text-destructive"}`}>
-              {ok ? <DrawCheck /> : <X />} {ok ? `Pareizi! +${result.xpEarned} XP` : t.type === "open" ? `${result.pointsEarned}/${t.points} p.` : "Nepareizi"}
+              {ok ? <DrawCheck /> : <X />} {ok ? (result.xpEarned ? `Pareizi! +${result.xpEarned} XP` : "Pareizi!") : t.type === "open" ? `${result.pointsEarned}/${t.points} p.` : "Nepareizi"}
             </div>
             {!ok && t.type !== "open" && <p className="mt-1 text-sm">Pareizā atbilde: <b>{t.answer}</b></p>}
             <p className="mt-3 text-sm">{t.explanation}</p>
@@ -248,7 +261,8 @@ function SessionTask({ t, n, subject, onNext }: { t: LearningTask; n: number; su
   );
 }
 
-function Essay() {
+function Essay({ subject }: { subject: string }) {
+  const english = subject === "Angļu valoda";
   const [text, setText] = useState("");
   const [result, setResult] = useState<ReturnType<typeof gradeEssay> | null>(null);
   const total = result?.scores.reduce((a, s) => a + s.got, 0) ?? 0;
@@ -256,9 +270,9 @@ function Essay() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="card-surface p-6">
-        <div className="text-xs font-semibold uppercase tracking-wider text-primary-strong">Latviešu valoda · Augstākais</div>
-        <h2 className="mt-2 text-lg font-bold">„Vai tehnoloģijas tuvina vai attālina cilvēkus?”</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Uzraksti argumentētu eseju (200–250 vārdi).</p>
+        <div className="text-xs font-semibold uppercase tracking-wider text-primary-strong">{subject}</div>
+        <h2 className="mt-2 text-lg font-bold">{english ? "“Does technology bring people closer together or push them apart?”" : "„Vai tehnoloģijas tuvina vai attālina cilvēkus?”"}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{english ? "Uzraksti argumentētu eseju angļu valodā (200–250 vārdi)." : "Uzraksti argumentētu eseju (200–250 vārdi)."}</p>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={14}
           placeholder="Sāc rakstīt savu eseju šeit…"
           className="mt-4 w-full resize-none rounded-xl border bg-background p-4 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-ring" />
@@ -295,10 +309,12 @@ function Essay() {
   );
 }
 
-function Cards() {
+function Cards({ subject }: { subject: string }) {
   const [i, setI] = useState(0);
   const [known, setKnown] = useState(0);
-  const done = i >= flashcards.length;
+  const cards = flashcards.filter((c) => c.subject === subject);
+  const done = i >= cards.length;
+  if (!cards.length) return <p className="card-surface p-6 text-muted-foreground">Šim priekšmetam kartīšu vēl nav.</p>;
 
   const swipe = (right: boolean) => { if (right) setKnown((k) => k + 1); setI((n) => n + 1); };
 
@@ -306,20 +322,20 @@ function Cards() {
     <div className="mx-auto max-w-sm">
       <VoiceAnswer />
       <div className="mb-4 flex justify-between text-sm text-muted-foreground">
-        <span>{Math.min(i + 1, flashcards.length)} / {flashcards.length}</span><span className="font-semibold text-success">Zinu: {known}</span>
+        <span>{Math.min(i + 1, cards.length)} / {cards.length}</span><span className="font-semibold text-success">Zinu: {known}</span>
       </div>
       <div className="relative h-96">
         <AnimatePresence>
           {done ? (
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="card-surface grid h-full place-items-center p-6 text-center">
               <div>
-                <div className="font-mono text-4xl font-bold tabular-nums">{known}/{flashcards.length}</div>
-                <p className="mt-2 text-muted-foreground">+{known * 10} XP nopelnīti!</p>
+                <div className="font-mono text-4xl font-bold tabular-nums">{known}/{cards.length}</div>
+                <p className="mt-2 text-muted-foreground">kartītes zināji</p>
                 <Button variant="cta" className="mt-6" onClick={() => { setI(0); setKnown(0); }}><RotateCcw /> Vēlreiz</Button>
               </div>
             </motion.div>
           ) : (
-            flashcards.slice(i, i + 2).reverse().map((c, idx, arr) => (
+            cards.slice(i, i + 2).reverse().map((c, idx, arr) => (
               <SwipeCard key={i + (arr.length - 1 - idx)} card={c} top={idx === arr.length - 1} onSwipe={swipe} />
             ))
           )}

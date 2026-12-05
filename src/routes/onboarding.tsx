@@ -46,29 +46,30 @@ function Onboarding() {
   const qc = useQueryClient();
   const [diagnosticId, setDiagnosticId] = useState<string | null>(null);
   const [diagnosticResult, setDiagnosticResult] = useState<{ score: number; correct: number; difficulty: number } | null>(null);
+  const [noDiagnostic, setNoDiagnostic] = useState(false);
   const [step, setStep] = useState(0);
   const [grade, setGrade] = useState("");
   const [exams, setExams] = useState<Exam[]>([]);
   const [year, setYear] = useState<number | null>(null);
   const cat = catalogFor(grade);
-  const pickGrade = (g: string) => { if (g !== grade) { setExams([]); setDiagnosticId(null); } setGrade(g); };
+  const pickGrade = (g: string) => { if (g !== grade) { setExams([]); setDiagnosticId(null); setNoDiagnostic(false); } setGrade(g); };
   const [baseline, setBaseline] = useState("");
   const [goal, setGoal] = useState("");
   const [struggle, setStruggle] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const toggle = (s: string) => { setDiagnosticId(null); setExams((x) => (x.some((e) => e.subject === s) ? x.filter((e) => e.subject !== s) : [...x, { subject: s, level: cat.levels[0] ?? "" }])); };
-  const setLevel = (s: string, level: string) => { setDiagnosticId(null); setExams((x) => x.map((e) => (e.subject === s ? { ...e, level } : e))); };
+  const toggle = (s: string) => { setDiagnosticId(null); setNoDiagnostic(false); setExams((x) => (x.some((e) => e.subject === s) ? x.filter((e) => e.subject !== s) : [...x, { subject: s, level: cat.levels[0] ?? "" }])); };
+  const setLevel = (s: string, level: string) => { setDiagnosticId(null); setNoDiagnostic(false); setExams((x) => x.map((e) => (e.subject === s ? { ...e, level } : e))); };
 
-  const valid = [!!grade, exams.length > 0, !!diagnosticId, !!year, !!baseline, !!goal, !!struggle][step];
+  const valid = [!!grade, exams.length > 0, !!diagnosticId || noDiagnostic, !!year, !!baseline, !!goal, !!struggle][step];
   const titles = ["Kurā klasē tu mācies?", "Kurus CE eksāmenus tu kārtosi?", "Noskaidrosim tavu sākuma līmeni", "Kurā gadā kārtosi eksāmenus?", "Kādi ir tavi rezultāti šobrīd?", "Kāds ir tavs mērķis (vēlamais rezultāts) eksāmenā?", "Kas tev sagādā vislielākās grūtības?"];
 
   async function finish() {
-    if (!diagnosticId || !year) return;
+    if ((!diagnosticId && !noDiagnostic) || !year) return;
     setBusy(true); setErr(null);
     try {
-      await complete({ data: { runId: diagnosticId, year, baseline: baseline as "lt40" | "40-60" | "60-80" | "80-100", goal: goal as "pass" | "paid" | "budget" | "excellence", struggle } });
+      await complete({ data: { ...(diagnosticId ? { runId: diagnosticId } : {}), year, baseline: baseline as "lt40" | "40-60" | "60-80" | "80-100", goal: goal as "pass" | "paid" | "budget" | "excellence", struggle } });
       await qc.invalidateQueries({ queryKey: ["learning"] });
       nav({ to: "/" });
     } catch (e) { setErr(e instanceof Error ? e.message : "Neizdevās saglabāt. Mēģini vēlreiz."); }
@@ -104,7 +105,7 @@ function Onboarding() {
               </div>
             );
           })}
-          {step === 2 && (diagnosticId && diagnosticResult ? <div className="space-y-3"><h2 className="text-xl font-bold">Diagnostika pabeigta!</h2><p>{diagnosticResult.correct} no 10 pareizi · {diagnosticResult.score}%</p><p className="font-semibold text-primary-strong">Tava sākuma grūtība: {diagnosticResult.difficulty} no 3</p></div> : <DiagnosticTest key={`${grade}-${JSON.stringify(exams)}`} grade={grade} exams={exams} onComplete={(id, result) => { setDiagnosticId(id); setDiagnosticResult(result); }} />)}
+          {step === 2 && (diagnosticId && diagnosticResult ? <div className="space-y-3"><h2 className="text-xl font-bold">Diagnostika pabeigta!</h2><p>{diagnosticResult.correct} no 10 pareizi · {diagnosticResult.score}%</p><p className="font-semibold text-primary-strong">Tava sākuma grūtība: {diagnosticResult.difficulty} no 3</p></div> : noDiagnostic ? <p className="text-muted-foreground">Taviem priekšmetiem un līmenim diagnostikas uzdevumu vēl nav. Vari turpināt bez testa — spied „Tālāk”.</p> : <DiagnosticTest key={`${grade}-${JSON.stringify(exams)}`} grade={grade} exams={exams} onUnavailable={() => setNoDiagnostic(true)} onComplete={(id, result) => { setDiagnosticId(id); setDiagnosticResult(result); }} />)}
           {step === 3 && nextExamYears().map((y) => <Opt key={y} on={year === y} onClick={() => setYear(y)}>{y}. gads</Opt>)}
           {step === 4 && baselines.map((b) => <Opt key={b.v} on={baseline === b.v} onClick={() => setBaseline(b.v)}>{b.l}</Opt>)}
           {step === 5 && goals.map((g) => <Opt key={g.v} on={goal === g.v} onClick={() => setGoal(g.v)}>{g.l}</Opt>)}

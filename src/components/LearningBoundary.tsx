@@ -13,4 +13,4 @@ export function LearningBoundary({ children }: { children: ReactNode }) {
   const loading = <p className="p-6 text-muted-foreground">Ielādē…</p>;
   return <ClientOnly fallback={loading}><LearningError retry={() => { client.resetQueries({ queryKey: ['learning'] }); router.invalidate(); }}><Suspense fallback={loading}>{children}</Suspense></LearningError></ClientOnly>;
 }
-export const SignInToStudy = () => <div className="p-6"><p>Atrisini pirmos uzdevumus</p><Button asChild className="mt-4"><Link to="/pieslegties">Pieslēgties</Link></Button></div>;
+export const SignInToStudy = () => <div className="p-6"><p>Pieslēdzies, lai redzētu savus uzdevumus un rezultātus.</p><Button asChild className="mt-4"><Link to="/pieslegties">Pieslēgties</Link></Button></div>;

@@ -30,3 +30,10 @@ describe('CE part and short answers', () => {
   it('removes every space between digits before grading', () => expect(normalizeGradedAnswer('1 000 250')).toBe('1000250'));
   it('treats Unicode minus as a regular minus before grading', () => expect(normalizeGradedAnswer('−2,5')).toBe('-2.5'));
 });
+import { diagnosticSubjects } from '@/lib/task-scope';
+describe('diagnostic availability', () => {
+  const quick = (subject: string, n: number, type = 'mc') => Array.from({ length: n }, () => ({ subject, type }));
+  it('offers a subject with 10 quick tasks', () => expect(diagnosticSubjects([...quick('Matemātika', 6), ...quick('Matemātika', 4, 'short')])).toEqual(['Matemātika']));
+  it('does not offer a subject with 9 quick tasks', () => expect(diagnosticSubjects(quick('Fizika', 9))).toEqual([]));
+  it('does not count open tasks', () => expect(diagnosticSubjects(quick('Fizika', 30, 'open'))).toEqual([]));
+});

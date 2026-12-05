@@ -2,7 +2,10 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { eligibleTasks } from './task-access';
-import { diagnosticDifficulty, validSelection, matchesExam } from './task-scope';
+import { diagnosticDifficulty, diagnosticSubjects, examSelections, validSelection, matchesExam, DIAGNOSTIC_SIZE } from './task-scope';
+import type { Json } from '@/integrations/supabase/types';
+
+type DiagnosticStart = { id: string | null; unavailable: boolean; questions: { id: string; question: string; type: string; options: Json }[] };
 import { taskLevelFor, nextExamYears } from './exam-catalog';
 import { pickRandom } from './duels';
 import { normAnswer } from './simulator';
@@ -13,29 +16,31 @@ export const saveProfileSettings = createServerFn({ method: 'POST' }).middleware
   .inputValidator(selection)
   .handler(async ({ context, data }) => {
     if (!validSelection(data.grade, data.exams)) throw new Error('Izvēlies savai klasei atbilstošus eksāmenus un līmeņus.');
-    const { error } = await context.supabase.from('profiles').update({ grade: data.grade, exams: data.exams, starting_difficulty: null }).eq('id', context.userId);
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { error } = await supabaseAdmin.from('profiles').update({ grade: data.grade, exams: data.exams, starting_difficulty: null }).eq('id', context.userId);
     if (error) throw new Error('Neizdevās saglabāt profila iestatījumus.');
     return { ok: true };
   });
 
 export const startDiagnostic = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(selection.extend({ subject: z.string() }))
-  .handler(async ({ context, data }) => {
+  .handler(async ({ context, data }): Promise<DiagnosticStart> => {
     if (!validSelection(data.grade, data.exams)) throw new Error('Eksāmenu izvēle nav derīga.');
     const selected = data.exams.find(e => e.subject === data.subject);
     if (!selected) throw new Error('Izvēlies priekšmetu no saviem eksāmeniem.');
     const { data: current } = await context.supabase.from('profiles').select('onboarded').eq('id', context.userId).single();
     if (!current || current.onboarded) throw new Error('Sākuma uzdevums jau pabeigts.');
-    const save = await context.supabase.from('profiles').update({ grade: data.grade, exams: data.exams, starting_difficulty: null }).eq('id', context.userId).eq('onboarded', false);
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const save = await supabaseAdmin.from('profiles').update({ grade: data.grade, exams: data.exams, starting_difficulty: null }).eq('id', context.userId).eq('onboarded', false);
     if (save.error) throw new Error('Neizdevās saglabāt eksāmenu izvēli.');
     const { tasks } = await eligibleTasks(context);
     const pool = tasks.filter(t => t.subject === data.subject && (t.type === 'mc' || t.type === 'short'));
-    if (pool.length < 10) throw new Error('Šim priekšmetam un līmenim vēl nav 10 apstiprinātu diagnostikas uzdevumu. Izvēlies citu savu priekšmetu vai mēģini vēlāk.');
-    const questions = pickRandom(pool, 10);
-    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    if (!diagnosticSubjects(tasks).length) return { id: null, unavailable: true, questions: [] };
+    if (pool.length < DIAGNOSTIC_SIZE) throw new Error('Šim priekšmetam un līmenim vēl nav 10 apstiprinātu diagnostikas uzdevumu. Izvēlies citu savu priekšmetu vai mēģini vēlāk.');
+    const questions = pickRandom(pool, DIAGNOSTIC_SIZE);
     const run = await supabaseAdmin.from('diagnostic_runs').insert({ user_id: context.userId, subject: data.subject, grade: data.grade, level: taskLevelFor(data.grade, selected.level), task_ids: questions.map(t => t.id) }).select('id').single();
     if (run.error) throw new Error('Neizdevās sākt diagnostiku.');
-    return { id: run.data.id, questions: questions.map(t => ({ id: t.id, question: t.question, type: t.type, options: t.options })) };
+    return { id: run.data.id, unavailable: false, questions: questions.map(t => ({ id: t.id, question: t.question, type: t.type, options: t.options })) };
   });
 
 export const finishDiagnostic = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
@@ -58,12 +63,15 @@ export const finishDiagnostic = createServerFn({ method: 'POST' }).middleware([r
   });
 
 export const completeOnboarding = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ runId: z.string().uuid(), year: z.number().int(), baseline: z.enum(['lt40', '40-60', '60-80', '80-100']), goal: z.enum(['pass', 'paid', 'budget', 'excellence']), struggle: z.string().min(1).max(200) }))
+  .inputValidator(z.object({ runId: z.string().uuid().optional(), year: z.number().int(), baseline: z.enum(['lt40', '40-60', '60-80', '80-100']), goal: z.enum(['pass', 'paid', 'budget', 'excellence']), struggle: z.string().min(1).max(200) }))
   .handler(async ({ context, data }) => {
-    const { data: run } = await context.supabase.from('diagnostic_runs').select('*').eq('id', data.runId).eq('user_id', context.userId).single();
     const { profile, tasks } = await eligibleTasks(context);
-    if (!run?.completed_at || run.score === null || run.grade !== profile.grade || profile.starting_difficulty !== diagnosticDifficulty(run.score) || run.task_ids.some(id => !tasks.some(t => t.id === id && t.level === run.level)) || !nextExamYears().includes(data.year)) throw new Error('Pabeidz diagnostiku pirms sākuma uzdevuma saglabāšanas.');
-    const exams = (await import('./task-scope')).examSelections(profile.exams).map(e => ({ ...e, year: data.year }));
+    if (!nextExamYears().includes(data.year)) throw new Error('Izvēlies eksāmenu gadu.');
+    const run = data.runId ? (await context.supabase.from('diagnostic_runs').select('*').eq('id', data.runId).eq('user_id', context.userId).single()).data : null;
+    // Without a run, onboarding may finish only when no chosen exam has enough diagnostic tasks yet.
+    if (!data.runId) { if (!validSelection(profile.grade ?? '', examSelections(profile.exams)) || diagnosticSubjects(tasks).length) throw new Error('Pabeidz diagnostiku pirms sākuma uzdevuma saglabāšanas.'); }
+    else if (!run?.completed_at || run.score === null || run.grade !== profile.grade || profile.starting_difficulty !== diagnosticDifficulty(run.score) || run.task_ids.some(id => !tasks.some(t => t.id === id && t.level === run.level)) || !nextExamYears().includes(data.year)) throw new Error('Pabeidz diagnostiku pirms sākuma uzdevuma saglabāšanas.');
+    const exams = examSelections(profile.exams).map(e => ({ ...e, year: data.year }));
     const { error } = await context.supabase.from('profiles').update({ exams, baseline: data.baseline, goal: data.goal, struggle: data.struggle, onboarded: true }).eq('id', context.userId);
     if (error) throw new Error('Neizdevās saglabāt sākuma uzdevumu.');
     return { ok: true };

@@ -38,3 +38,6 @@ use the editor.
 - Onboarding diagnostics persist ten server-selected mc/short task IDs in owner-readable diagnostic_runs and grade them server-side before completing onboarding; this prevents client-supplied scores.
 - Attempt and duel grading share public.normalize_answer; simulator grading uses normalizeGradedAnswer with matching numeric formatting rules, while diagnostic normAnswer stays unchanged to keep this grading change scoped.
 - Exam-sheet visuals (task sheet, lettered choices, square progress, stamps, pen marks, notebook covers) come only from src/components/exam-ui.tsx and tokens in src/styles.css, so pages never restyle these by hand.
+- Profile columns the signed-in role cannot write (starting_difficulty, xp, streak) are written only in server functions with the service client, scoped to the caller's id — column grants reject them from the user client.
+- Onboarding skips the diagnostic only when diagnosticSubjects() finds no chosen exam with 10 quick tasks; the server function and the profiles trigger both re-check it so a client cannot skip an available test.
+- eligibleTasks queries only the profile's subjects and levels, and single-task endpoints use eligibleTask — never load the whole tasks table per request.

@@ -34,7 +34,7 @@ function Page() {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setBusy(false);
-    if (error) return setErr(error.message);
+    if (error) return setErr("Neizdevās nosūtīt saiti. Uzgaidi brīdi un mēģini vēlreiz.");
     setSent(true);
   }
 

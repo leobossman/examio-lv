@@ -52,7 +52,7 @@ function DuelArena() {
   const [result, setResult] = useState<DuelResult | null>(null);
   const startFn = useServerFn(startDuel);
   const finishFn = useServerFn(finishDuel);
-  const start = useMutation({ mutationFn: (v: { data: { subject: string } }) => startFn(v), onSuccess: (d) => { setDuel(d); setQi(0); setAnswers({}); setTime(DUEL_SECONDS); setResult(null); } });
+  const start = useMutation({ mutationFn: (v: { data: { subject: string } }) => startFn(v), onSuccess: (d) => { finish.reset(); setDuel(d); setQi(0); setShortAnswer(""); setAnswers({}); setTime(DUEL_SECONDS); setResult(null); } });
   const finish = useMutation({ mutationFn: (v: { data: { duelId: string; answers: Record<string, string> } }) => finishFn(v), onSuccess: (r) => { setResult(r); setDuel(null); client.invalidateQueries({ queryKey: ["learning"] }); client.invalidateQueries({ queryKey: ["duel-history"] }); } });
   const submit = (a: Record<string, string>) => { if (duel && !finish.isPending) finish.mutate({ data: { duelId: duel.id, answers: a } }); };
 
@@ -61,7 +61,7 @@ function DuelArena() {
     const t = setInterval(() => setTime((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(t);
   }, [duel, finish.isPending]);
-  useEffect(() => { if (duel && time === 0) submit(answers); }); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (duel && time === 0 && !finish.isError) submit(answers); }); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <SignInToStudy />;
   const q = duel?.questions[qi];

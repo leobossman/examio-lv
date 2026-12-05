@@ -8,3 +8,7 @@
 - [x] Paplašināt dueļus ar īsajām atbildēm; 31 tests iziet, nepierakstītās lapas pārbaudītas datorā un telefonā.
 
 - [ ] Pārbaudīt diagnostiku, profila saglabāšanu un īso atbilžu dueli pierakstītā kontā — ārējais Supabase neļauj izveidot pārbaudes sesiju.
+
+- [x] Pilns audits: salabota profila/diagnostikas saglabāšana, onboardings bez pieejamas diagnostikas, atkārtošanas sesijas, simulatora un dueļu kļūdu stāvokļi, latviskie kļūdu ekrāni.
+- [ ] Pierakstīta lietotāja plūsmas pārlūkā nav pārbaudāmas šajā vidē (ārējais Supabase) — īpašniekam jāizmēģina onboardings, profila saglabāšana, sesija, simulators un duelis.
+- [ ] Saturs: nav uzdevumu 10. klasei / līmenim „Vispārīgais” un priekšmetiem ārpus matemātikas, latviešu un angļu valodas; 53 vecie uzdevumi bez līmeņa gaida marķēšanu /admin/uzdevumi.

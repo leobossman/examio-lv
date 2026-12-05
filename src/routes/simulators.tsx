@@ -48,7 +48,7 @@ function Sim() {
   const [part, setPart] = useState(0);
   const [spent, setSpent] = useState([0, 0, 0]);
   const [result, setResult] = useState<Result | null>(null);
-  const start = useMutation({ mutationFn: (selected: Exam) => loadTasks({ data: { subject: selected.subject, level: selected.level } }), onSuccess: (t) => { setTasks(t); setAnswers({}); setLeft(TOTAL); setSpent([0, 0, 0]); setPart(0); setResult(null); document.documentElement.requestFullscreen?.().catch(() => {}); setRunning(true); } });
+  const start = useMutation({ mutationFn: (selected: Exam) => loadTasks({ data: { subject: selected.subject, level: selected.level } }), onSuccess: (t) => { setTasks(t); if (t.every((p) => !p.length)) return; setAnswers({}); setLeft(TOTAL); setSpent([0, 0, 0]); setPart(0); setResult(null); document.documentElement.requestFullscreen?.().catch(() => {}); setRunning(true); } });
   const finishM = useMutation({ mutationFn: submit, onSuccess: (r) => { setResult(r); document.fullscreenElement && document.exitFullscreen?.().catch(() => {}); } });
 
   useEffect(() => {
@@ -60,6 +60,11 @@ function Sim() {
   const finish = () => {
     if (!tasks || !exam) return; setRunning(false);
     finishM.mutate({ data: { subject: exam.subject, level: exam.level, seconds: spent.map((s) => Math.min(10800, s)), parts: tasks.map((p) => p.map((t) => answers[t.id] ?? { taskId: t.id, answer: "" })) } });
+  };
+  const quit = () => {
+    if (!window.confirm("Iziet no eksāmena? Atbildes netiks saglabātas.")) return;
+    setRunning(false); setTasks(null); setAnswers({});
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   };
   useEffect(() => { if (running && left === 0) finish(); }); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -77,15 +82,17 @@ function Sim() {
           <p className="font-mono text-xs font-medium uppercase tracking-widest text-muted-foreground">Valsts pārbaudes darbs</p>
           <h1 className="mt-2 text-2xl font-semibold">CE simulators</h1>
           <p className="mt-2 text-muted-foreground">180 minūtes · 3 CE daļas · līdz 10 uzdevumiem katrā. Izvēlies eksāmenu no sava profila.</p>
+          {!exams.length && <p className="mt-6 text-sm text-muted-foreground">Profilā vēl nav izvēlēts neviens eksāmens. <Link to="/profils" className="font-semibold underline underline-offset-4">Izvēlēties eksāmenus</Link></p>}
           <div className="mt-6 grid gap-2 text-left">
             {exams.map((e) => (
-              <button key={e.subject} onClick={() => setExam(e)} aria-pressed={exam?.subject === e.subject} className={`rounded-md border p-3 text-sm transition-colors duration-150 ${exam?.subject === e.subject ? "border-foreground bg-primary-soft" : "bg-card"}`}>
+              <button key={e.subject} onClick={() => { setExam(e); setTasks(null); start.reset(); finishM.reset(); }} aria-pressed={exam?.subject === e.subject} className={`rounded-md border p-3 text-sm transition-colors duration-150 ${exam?.subject === e.subject ? "border-foreground bg-primary-soft" : "bg-card"}`}>
                 <div className="font-semibold">{e.subject}</div><div className="text-xs text-muted-foreground">{e.level}</div>
               </button>
             ))}
           </div>
           {empty && <p className="mt-4 text-sm text-primary-strong">Šim priekšmetam vēl nav apstiprinātu uzdevumu.</p>}
-          {(start.error || finishM.error) && <p className="mt-4 text-sm text-destructive">{(start.error ?? finishM.error)?.message}</p>}
+          {(start.error || finishM.error) && <p role="alert" className="mt-4 text-sm text-destructive">{(start.error ?? finishM.error)?.message}</p>}
+          {finishM.isError && tasks && !empty && <Button variant="outline" className="mt-3" onClick={finish}>Mēģināt iesniegt vēlreiz</Button>}
           <div className="mt-6 flex justify-center gap-3">
             <Button asChild variant="outline"><Link to="/">Atpakaļ</Link></Button>
             <Button variant="cta" disabled={!exam || start.isPending} onClick={() => exam && start.mutate(exam)}>{start.isPending ? "Ielādē…" : "Sākt eksāmenu"}</Button>
@@ -107,7 +114,7 @@ function Sim() {
           <div className="flex items-center gap-2">
             <span role="timer" className={`font-mono text-xl font-bold tabular-nums ${left < 900 ? "text-destructive" : ""}`}>{fmt(left)}</span>
             <Button variant="cta" size="sm" onClick={finish}><Flag /> Iesniegt</Button>
-            <Button variant="ghost" size="icon" onClick={finish} aria-label="Iziet"><X /></Button>
+            <Button variant="ghost" size="icon" onClick={quit} aria-label="Iziet bez iesniegšanas"><X /></Button>
           </div>
         </div>
       </header>

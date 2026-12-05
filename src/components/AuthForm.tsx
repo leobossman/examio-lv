@@ -31,13 +31,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         options: { emailRedirectTo: `${window.location.origin}/onboarding`, data: { display_name: p.data.name } },
       });
       setBusy(false);
-      if (error) return setErr(error.message);
+      const taken = "Šis e-pasts jau ir reģistrēts. Pieslēdzies vai atjauno paroli.";
+      if (error) return setErr(/registered|already/i.test(error.message) ? taken : /rate|second/i.test(error.message) ? "Pārāk daudz mēģinājumu. Uzgaidi brīdi un mēģini vēlreiz." : "Neizdevās izveidot kontu. Pārbaudi e-pastu un paroli un mēģini vēlreiz.");
+      // an address that already has an account comes back with no sign-in methods and no confirmation email
+      if (data.user && data.user.identities?.length === 0) return setErr(taken);
       if (!data.session) return setInfo("Pārbaudi e-pastu un apstiprini kontu, tad pieslēdzies.");
       nav({ to: "/onboarding" });
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email: p.data.email, password: p.data.password });
       setBusy(false);
-      if (error) return setErr("Nepareizs e-pasts vai parole.");
+      if (error) return setErr(/confirm/i.test(error.message) ? "Vispirms apstiprini e-pastu ar saiti, ko nosūtījām." : "Nepareizs e-pasts vai parole.");
       nav({ to: "/" });
     }
   }

@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { AttemptResult } from './learning';
-import { eligibleTasks } from './task-access';
+import { eligibleTasks, eligibleTask } from './task-access';
 
 export const getLearning = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { tasks, profile } = await eligibleTasks(context);
@@ -21,8 +21,7 @@ export const getLearning = createServerFn({ method: 'POST' }).middleware([requir
 export const saveAttempt = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(z.object({ taskId: z.string().min(1), answer: z.string().trim().min(1).max(20000), seconds: z.number().int().min(0).max(10800), selfPoints: z.number().int().min(0).optional() }))
   .handler(async ({ data, context }) => {
-    const { tasks } = await eligibleTasks(context);
-    if (!tasks.some(t => t.id === data.taskId)) throw new Error('Uzdevums nav pieejams.');
+    if (!(await eligibleTask(context, data.taskId))) throw new Error('Uzdevums nav pieejams.');
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const result = await supabaseAdmin.rpc('record_attempt', { p_user_id: context.userId, p_task_id: data.taskId, p_answer: data.answer, p_time_spent_sec: data.seconds, ...(data.selfPoints === undefined ? {} : { p_self_points: data.selfPoints }) });
     if (result.error) throw new Error('Neizdevās saglabāt mēģinājumu. Iespējams, uzdevums jau atrisināts.');
@@ -31,8 +30,7 @@ export const saveAttempt = createServerFn({ method: 'POST' }).middleware([requir
 export const explainTask = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(z.object({ taskId: z.string().min(1), answer: z.string().max(20000) }))
   .handler(async ({ data, context }) => {
-    const { tasks } = await eligibleTasks(context);
-    const t = tasks.find(t => t.id === data.taskId);
+    const t = await eligibleTask(context, data.taskId);
     if (!t) throw new Error('Uzdevums nav pieejams.');
     const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
     const prompt = `Tu esi pacietīgs pasniedzējs. Skolēns kļūdījās. Izskaidro risinājumu vienkāršāk latviešu valodā, soli pa solim, īsi (līdz 150 vārdiem), bez LaTeX. Norādi, kur, iespējams, bija kļūda.

@@ -7,18 +7,18 @@ import { strings } from '@/lib/learning';
 import { Button } from '@/components/ui/button';
 import { Choices, Squares, TaskSheet } from '@/components/exam-ui';
 
-export function DiagnosticTest({ grade, exams, onComplete }: { grade: string; exams: Exam[]; onComplete: (runId: string, result: { score: number; correct: number; difficulty: number }) => void }) {
+export function DiagnosticTest({ grade, exams, onComplete, onUnavailable }: { grade: string; exams: Exam[]; onUnavailable: () => void; onComplete: (runId: string, result: { score: number; correct: number; difficulty: number }) => void }) {
   const [subject, setSubject] = useState(exams[0]?.subject ?? '');
   const [run, setRun] = useState<Awaited<ReturnType<typeof startDiagnostic>> | null>(null);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const startFn = useServerFn(startDiagnostic);
   const finishFn = useServerFn(finishDiagnostic);
-  const start = useMutation({ mutationFn: () => startFn({ data: { grade, exams, subject } }), onSuccess: r => { setRun(r); setAnswers({}); setIndex(0); } });
+  const start = useMutation({ mutationFn: () => startFn({ data: { grade, exams, subject } }), onSuccess: r => { if (r.unavailable) { onUnavailable(); return; } setRun(r); setAnswers({}); setIndex(0); } });
   const finish = useMutation({ mutationFn: () => {
-    if (!run) throw new Error('Sāc diagnostikas testu.');
+    if (!run?.id) throw new Error('Sāc diagnostikas testu.');
     return finishFn({ data: { runId: run.id, answers } });
-  }, onSuccess: result => { if (run) onComplete(run.id, result); } });
+  }, onSuccess: result => { if (run?.id) onComplete(run.id, result); } });
   const question = run?.questions[index];
   if (finish.data) return <div className="space-y-3 py-4"><h2 className="text-xl font-bold">Diagnostika pabeigta!</h2><p>{finish.data.correct} no 10 pareizi · {finish.data.score}%</p><p className="font-semibold text-primary-strong">Tava sākuma grūtība: {finish.data.difficulty} no 3</p></div>;
   return <div className="space-y-4">
