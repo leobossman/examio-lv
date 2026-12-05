@@ -188,6 +188,23 @@
   from { opacity: 0; transform: perspective(1200px) rotateY(-14deg); }
   to { opacity: 1; transform: none; }
 }
+@keyframes ex-bar-in { from { opacity: 0; transform: scaleX(0.45); } to { opacity: 1; transform: none; } }
+@keyframes ex-word-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+/* Examio logo entrance: always on auth pages, elsewhere only on the first load of a session */
+@media (prefers-reduced-motion: no-preference) {
+  .ex-logo-anim :is(.ex-top, .ex-middle, .ex-bottom),
+  html[data-logo-intro] .ex-logo-once :is(.ex-top, .ex-middle, .ex-bottom) {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: ex-bar-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .ex-logo-anim .ex-middle, html[data-logo-intro] .ex-logo-once .ex-middle { animation-delay: 90ms; }
+  .ex-logo-anim .ex-bottom, html[data-logo-intro] .ex-logo-once .ex-bottom { animation-delay: 180ms; }
+  .ex-logo-anim .ex-word, html[data-logo-intro] .ex-logo-once .ex-word {
+    display: inline-block;
+    animation: ex-word-in 850ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .draw-in path, .page-turn { animation: none; }
 }

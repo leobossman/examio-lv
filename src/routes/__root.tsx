@@ -1,3 +1,4 @@
+import { ExamioLogo, LOGO_INTRO_BOOTSTRAP } from "@/components/ExamioLogo";
 import { useTutor } from "@/lib/tutor-store";
 import { NIGHT_LIGHT_BOOTSTRAP, startNightLight } from "@/lib/night-light";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
+        <ExamioLogo size={40} className="mb-6" />
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Lapa nav atrasta</h2>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -57,6 +59,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
+        <ExamioLogo size={40} className="mb-6" />
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           Lapu neizdevās ielādēt
         </h1>
@@ -92,14 +95,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Examio" },
       { name: "description", content: "Examio — gatavošanās valsts eksāmeniem." },
-      { name: "theme-color", content: "#F2662B" },
+      { name: "theme-color", content: "#F58A54" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/icon-512.png" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" },
@@ -107,7 +110,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
     ],
   }),
   shellComponent: RootShell,
@@ -121,6 +125,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="lv" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: NIGHT_LIGHT_BOOTSTRAP }} />
+        <script dangerouslySetInnerHTML={{ __html: LOGO_INTRO_BOOTSTRAP }} />
         <HeadContent />
       </head>
       <body>

@@ -1,3 +1,4 @@
+import { ExamioLogo } from "@/components/ExamioLogo";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
@@ -48,10 +49,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   return (
     <div className="grid min-h-screen place-items-center bg-background px-4">
       <form onSubmit={submit} className="card-surface w-full max-w-sm space-y-4 p-6">
-        <div className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-md border border-foreground bg-primary font-display font-bold text-primary-foreground">E</span>
-          <span className="font-display text-lg font-bold">Examio</span>
-        </div>
+        <ExamioLogo size={48} animated />
         <h1 className="text-2xl font-bold">{mode === "login" ? "Pieslēgties" : "Reģistrēties"}</h1>
         {mode === "signup" && (
           <input className="w-full rounded-lg border bg-background px-3 py-2" placeholder="Vārds" value={name} onChange={(e) => setName(e.target.value)} />

@@ -1,4 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { ExamioLogo } from "@/components/ExamioLogo";
 import { Home, BookOpen, Swords, Timer, User, Target, Users, Sparkles, LogOut, Moon, Sun, Bot, Layers, Flame, Zap, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -75,10 +76,6 @@ function useSignOut() {
   };
 }
 
-function Logo() {
-  return <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-foreground bg-primary font-display font-bold text-primary-foreground">E</span>;
-}
-
 const row = "flex h-10 w-full items-center gap-3 rounded-md border-l-[3px] border-transparent px-3 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground";
 const rowActive = "!border-primary bg-primary-soft !text-foreground";
 
@@ -99,8 +96,8 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
   };
   return (
     <aside aria-label="Sānjosla" className={`no-print fixed inset-y-0 left-0 z-30 hidden flex-col border-r bg-card transition-[width] duration-200 md:flex ${collapsed ? "w-14" : "w-60"}`}>
-      <div className={`flex h-16 shrink-0 items-center border-b ${collapsed ? "justify-center" : "justify-between px-4"}`}>
-        {!collapsed && <Link to="/" className="flex min-w-0 items-center gap-2"><Logo /><span className="truncate font-display text-lg font-bold">Examio</span></Link>}
+      <div className={`flex shrink-0 items-center border-b ${collapsed ? "flex-col gap-1 py-2" : "h-16 justify-between px-4"}`}>
+        <Link to="/" aria-label="Examio" className="flex min-w-0 items-center"><ExamioLogo variant={collapsed ? "mark" : "full"} size={36} animated="once" /></Link>
         <button onClick={() => collapseStore.set(!collapsed)} aria-label={collapsed ? "Izvērst sānjoslu" : "Sakļaut sānjoslu"} title={collapsed ? "Izvērst sānjoslu" : "Sakļaut sānjoslu"}
           className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
           {collapsed ? <PanelLeftOpen className="h-5 w-5" strokeWidth={1.5} /> : <PanelLeftClose className="h-5 w-5" strokeWidth={1.5} />}
@@ -194,7 +191,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className={`min-h-screen pb-24 transition-[padding] duration-200 md:pb-0 print:!pl-0 ${collapsed ? "md:pl-14" : "md:pl-60"}`}>
       <Sidebar collapsed={collapsed} />
       <header className="no-print sticky top-0 z-20 flex h-14 items-center border-b bg-background px-4 md:hidden">
-        <Link to="/" className="flex items-center gap-2"><Logo /><span className="font-display text-lg font-bold">Examio</span></Link>
+        <Link to="/" aria-label="Examio" className="flex items-center"><ExamioLogo size={32} animated="once" /></Link>
       </header>
       <main className="mx-auto max-w-[1100px] px-4 py-6 md:px-8 md:py-10">{children}</main>
       <Helper />

@@ -1,3 +1,4 @@
+import { ExamioLogo } from "@/components/ExamioLogo";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,6 +50,7 @@ function Page() {
   return (
     <div className="grid min-h-screen place-items-center bg-background px-4">
       <form onSubmit={submit} className="card-surface w-full max-w-sm space-y-4 p-6">
+        <ExamioLogo size={48} animated />
         <h1 className="text-2xl font-bold">Jauna parole</h1>
         {!ready ? (
           <p className="text-sm text-muted-foreground">Atver šo lapu no saites, ko saņēmi e-pastā.</p>

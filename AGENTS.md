@@ -54,3 +54,4 @@ use the editor.
 - gradeEssay reserves a daily grading by saving the submission through the service-only RPC start_essay_submission before calling the model and deletes it when grading fails, so parallel requests cannot pass the limit and failed gradings do not count.
 - FlashcardDeck and EssayWorkspace are presentational (data + callbacks); their containers hold the queries, so the screens can be rendered with sample data when no signed-in session is available.
 - Night light uses one root overlay and a shared local preference store; the head bootstrap reuses its pure normalization/opacity functions so saved settings apply before paint on every route.
+- The Examio logo is rendered only through src/components/ExamioLogo.tsx (mark + wordmark, entrance animation gated by the head bootstrap flag), and the files in public/ (favicon, PWA icons) are generated from the same mark, so a logo change happens in one place.

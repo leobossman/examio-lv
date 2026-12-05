@@ -1,3 +1,4 @@
+import { ExamioLogo } from "@/components/ExamioLogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
@@ -41,6 +42,7 @@ function Page() {
   return (
     <div className="grid min-h-screen place-items-center bg-background px-4">
       <form onSubmit={submit} className="card-surface w-full max-w-sm space-y-4 p-6">
+        <ExamioLogo size={48} animated />
         <h1 className="text-2xl font-bold">Aizmirsi paroli?</h1>
         {sent ? (
           <p className="text-sm text-success">Ja šis e-pasts ir reģistrēts, nosūtījām saiti paroles atjaunošanai. Pārbaudi arī mēstuļu mapi.</p>
