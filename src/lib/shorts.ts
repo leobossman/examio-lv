@@ -46,15 +46,25 @@ export function feedFor(subjects: string[] | null, seed: string): Short[] {
 }
 
 const KEY = "examio-shorts";
-type Saved = { liked: string[]; seen: string[] };
+/** day + today: how many shorts were seen on that Riga day, for the dashboard's daily mission */
+export type ShortsState = { liked: string[]; seen: string[]; day?: string; today?: number };
+type Saved = ShortsState;
 export function loadShortsState(): Saved {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    return { liked: v?.liked ?? [], seen: v?.seen ?? [] };
+    return { liked: v?.liked ?? [], seen: v?.seen ?? [], day: v?.day, today: v?.today ?? 0 };
   } catch {
     return { liked: [], seen: [] };
   }
 }
+/** Records a seen short and counts it towards today (a new day restarts the count). */
+export function markShortSeen(st: ShortsState, id: string, day: string): ShortsState {
+  const before = st.day === day ? (st.today ?? 0) : 0;
+  const today = before + 1;
+  return { ...st, seen: st.seen.includes(id) ? st.seen : [...st.seen, id].slice(-500), day, today };
+}
+export const shortsSeenToday = (st: ShortsState, day: string) =>
+  st.day === day ? (st.today ?? 0) : 0;
 export function saveShortsState(s: Saved) {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));

@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ExamioLogo } from "@/components/ExamioLogo";
-import { Home, BookOpen, Swords, Timer, User, Target, Users, Sparkles, Trophy, Clapperboard, Leaf, Gamepad2, LogOut, Moon, Sun, Bot, Layers, Flame, Zap, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Home, BookOpen, Swords, Timer, User, Target, Users, Sparkles, Trophy, Clapperboard, Leaf, Gamepad2, LogOut, Moon, Sun, Bot, Layers, Flame, Zap, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, type LucideIcon } from "lucide-react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { learningQuery } from "@/lib/learning-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +10,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { NightLightControls } from "@/components/NightLightControls";
 import { maybeNotify } from "@/lib/streak";
 import { AnimatedMain, ScrollProgress } from "@/components/PageMotion";
+import { QuickSearch, type SearchPage } from "@/components/QuickSearch";
+import { continueTarget } from "@/lib/dashboard";
 
 type Item = { to: "/" | "/macibas" | "/mans-plans" | "/simulators" | "/dueli" | "/profils" | "/vecakiem" | "/cenas" | "/personiba" | "/liga" | "/isie" | "/cinas" | "/draugi"; label: string; short?: string; icon: LucideIcon; cards?: true };
 
@@ -30,8 +32,8 @@ const battle: Item = { to: "/cinas", label: "Klases cīņa", short: "Cīņa", ic
 
 const sidebarMain = [home, study, plan, shorts, sim, duels, battle, league, friends, cards, persona, profile];
 const sidebarExtra = [parents, prices];
-const tabs = [home, study, plan, sim];
-const moreItems = [shorts, duels, battle, league, friends, cards, persona, profile, parents, prices];
+const tabs = [home, study];
+const moreItems = [sim, shorts, duels, battle, league, friends, cards, persona, profile, parents, prices];
 
 /** Which item is current: Kartītes and Mācības share /macibas and differ by the "skats" search value. */
 function useIsActive() {
@@ -86,7 +88,7 @@ function useSignOut() {
 const row = "flex h-10 w-full items-center gap-3 rounded-md border-l-[3px] border-transparent px-3 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground";
 const rowActive = "!border-primary bg-primary-soft !text-foreground";
 
-function Sidebar({ collapsed }: { collapsed: boolean }) {
+function Sidebar({ collapsed, onSearch }: { collapsed: boolean; onSearch: () => void }) {
   const { data } = useQuery({ ...learningQuery, enabled: false });
   const { dark, toggle } = useTheme();
   const signOut = useSignOut();
@@ -115,6 +117,21 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
         </button>
       </div>
       <nav aria-label="Galvenā navigācija" className="flex-1 space-y-1 overflow-y-auto p-2">
+        <button
+          onClick={onSearch}
+          title="Meklēt (Ctrl K)"
+          className={`${row} ${fit} mb-2 border !border-border font-medium`}
+        >
+          <Search className="h-5 w-5 shrink-0" strokeWidth={1.5} />
+          {!collapsed && (
+            <>
+              <span>Meklēt…</span>
+              <kbd className="ml-auto rounded border px-1.5 font-mono text-[10px] font-medium">
+                Ctrl K
+              </kbd>
+            </>
+          )}
+        </button>
         {sidebarMain.map(link)}
         <div className="my-2 border-t" />
         {sidebarExtra.map(link)}
@@ -141,20 +158,40 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
 const bookmark = "relative flex min-w-0 flex-col items-center gap-1 rounded-t-md border border-b-0 border-t-[3px] border-transparent pb-2 pt-2 text-[11px] font-medium text-muted-foreground transition-transform duration-150";
 const bookmarkActive = "-translate-y-2 !border-border !border-t-primary bg-background !text-foreground after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-background";
 
-function BottomBar() {
+function BottomBar({ onSearch }: { onSearch: () => void }) {
   const { data } = useQuery({ ...learningQuery, enabled: false });
   const { dark, toggle } = useTheme();
   const signOut = useSignOut();
   const isActive = useIsActive();
   const [open, setOpen] = useState(false);
+  // the big "Sākt" button continues where the student left off
+  const target = useMemo(() => (data ? continueTarget(data.tasks, data.attempts) : null), [data]);
   const sheetRow = "flex h-12 w-full items-center gap-3 rounded-md px-3 text-base font-medium hover:bg-muted";
+  const tab = (item: Item) => (
+    <NavLink
+      key={item.label}
+      item={item}
+      className={`${bookmark} ${isActive(item) ? bookmarkActive : ""}`}
+    >
+      <item.icon className="h-5 w-5" strokeWidth={1.5} />
+      <span className="max-w-full truncate">{item.short ?? item.label}</span>
+    </NavLink>
+  );
   return (
     <nav aria-label="Galvenā navigācija" className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 gap-1 border-t bg-muted px-1 pb-[env(safe-area-inset-bottom)] md:hidden">
-      {tabs.map((item) => (
-        <NavLink key={item.label} item={item} className={`${bookmark} ${isActive(item) ? bookmarkActive : ""}`}>
-          <item.icon className="h-5 w-5" strokeWidth={1.5} /><span className="max-w-full truncate">{item.short ?? item.label}</span>
-        </NavLink>
-      ))}
+      {tabs.map(tab)}
+      <Link
+        to="/macibas"
+        search={target ? { prieksmets: target.subject, tema: target.topic } : {}}
+        aria-label="Sākt mācīties"
+        className="relative -mt-6 flex flex-col items-center gap-1 pb-2 text-[11px] font-semibold text-foreground"
+      >
+        <span className="grid h-14 w-14 place-items-center rounded-full border-4 border-background bg-primary text-primary-foreground">
+          <Play className="ml-0.5 h-6 w-6 fill-current" strokeWidth={1.5} />
+        </span>
+        Sākt
+      </Link>
+      {tab(plan)}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <button className={`${bookmark} ${moreItems.some(isActive) ? bookmarkActive : ""}`}><Menu className="h-5 w-5" strokeWidth={1.5} />Vairāk</button>
@@ -168,6 +205,16 @@ function BottomBar() {
             </p>
           </SheetHeader>
           <div className="mt-4 grid gap-1">
+            <button
+              onClick={() => {
+                setOpen(false);
+                onSearch();
+              }}
+              className={sheetRow}
+            >
+              <Search className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
+              Meklēt
+            </button>
             {moreItems.map((item) => (
               <NavLink key={item.label} item={item} onClick={() => setOpen(false)} className={`${sheetRow} ${isActive(item) ? "bg-primary-soft" : ""}`}>
                 <item.icon className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />{item.label}
@@ -199,13 +246,23 @@ function Helper() {
 export function AppShell({ children }: { children: ReactNode }) {
   const collapsed = useSyncExternalStore(collapseStore.subscribe, collapseStore.get, () => false);
   const { data: learning } = useQuery({ ...learningQuery, enabled: false });
+  const navigate = useNavigate();
+  const [searching, setSearching] = useState(false);
+  const pages: SearchPage[] = [...sidebarMain, ...sidebarExtra].map((item) => ({
+    label: item.label,
+    icon: item.icon,
+    go: () =>
+      item.cards
+        ? navigate({ to: "/macibas", search: { skats: "kartites" } })
+        : navigate({ to: item.to }),
+  }));
   // evening reminder when the streak is at risk (only if the student allowed notifications)
   useEffect(() => { if (learning) maybeNotify(learning.profile.streak, learning.attempts); }, [learning]);
   return (
     <div className={`min-h-screen pb-24 transition-[padding] duration-200 md:pb-0 print:!pl-0 ${collapsed ? "md:pl-14" : "md:pl-60"}`}>
       <div aria-hidden className="contour-page" />
       <ScrollProgress />
-      <Sidebar collapsed={collapsed} />
+      <Sidebar collapsed={collapsed} onSearch={() => setSearching(true)} />
       <header className="no-print sticky top-0 z-20 flex h-14 items-center border-b bg-background px-4 md:hidden">
         <Link to="/" aria-label="Examio" className="flex items-center"><ExamioLogo size={32} animated="once" /></Link>
       </header>
@@ -213,7 +270,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </AnimatedMain>
       <Helper />
-      <BottomBar />
+      <BottomBar onSearch={() => setSearching(true)} />
+      <QuickSearch open={searching} onOpenChange={setSearching} pages={pages} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { catalogFor } from "@/lib/exam-catalog";
 import { typeLabel } from "@/lib/answer-check";
@@ -108,6 +108,104 @@ export function Stamp({ value, label, className }: { value: ReactNode; label: st
   );
 }
 
+/** Empty place where a stamp will land: dashed outline, same tilt as Stamp. */
+export function StampSlot({
+  label,
+  hint,
+  className,
+}: {
+  label: string;
+  hint: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "inline-flex -rotate-6 flex-col items-center rounded-md border-2 border-dashed border-border bg-card px-3 py-1.5 font-mono uppercase text-muted-foreground",
+        className,
+      )}
+    >
+      <span className="text-sm font-bold tracking-widest">{label}</span>
+      <span className="whitespace-nowrap text-[10px] font-medium tracking-wider">{hint}</span>
+    </div>
+  );
+}
+
+/** Checkbox drawn on paper; a pencil tick draws itself in when checked. */
+export function PaperCheck({
+  checked,
+  delay = 0,
+  className,
+}: {
+  checked: boolean;
+  delay?: number;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "relative inline-block h-[22px] w-[22px] shrink-0 rounded-[3px] border-[1.5px] border-foreground bg-card",
+        className,
+      )}
+    >
+      {checked && (
+        <svg
+          viewBox="0 0 30 30"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="draw-in pointer-events-none absolute -left-[3px] -top-[9px] h-[30px] w-[30px] text-teal [&_path]:[animation-duration:350ms]"
+        >
+          <path pathLength={1} d="M6 17l6 6L26 5" style={{ animationDelay: `${delay}ms` }} />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/** Progress drawn as a slightly wavy pencil stroke over a pale track. */
+export function PencilBar({
+  pct,
+  label,
+  className,
+}: {
+  pct: number;
+  label?: string;
+  className?: string;
+}) {
+  const p = Math.max(0, Math.min(100, pct));
+  const clip = useId();
+  // the stroke keeps its width when stretched; the filled part is cut by a clip rectangle so it can animate in
+  const d = "M2 5Q25 3.5 50 5T98 5";
+  return (
+    <svg
+      role="img"
+      aria-label={label ?? `${Math.round(p)}%`}
+      viewBox="0 0 100 10"
+      preserveAspectRatio="none"
+      fill="none"
+      strokeWidth="6"
+      strokeLinecap="round"
+      className={cn("h-3.5 w-full overflow-visible", className)}
+    >
+      <clipPath id={clip}>
+        <rect x="-4" y="-10" width={p + 4} height="30" className="pencil-fill" />
+      </clipPath>
+      <path d={d} vectorEffect="non-scaling-stroke" className="stroke-border" />
+      {p > 0 && (
+        <path
+          d={d}
+          vectorEffect="non-scaling-stroke"
+          clipPath={`url(#${clip})`}
+          className="stroke-primary"
+        />
+      )}
+    </svg>
+  );
+}
 /** Teacher's grade: red pen number in a hand-drawn circle. */
 export function GradeMark({ children, className }: { children: ReactNode; className?: string }) {
   return (

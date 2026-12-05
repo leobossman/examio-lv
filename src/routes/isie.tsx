@@ -7,7 +7,9 @@ import { examSelections } from "@/lib/task-scope";
 import {
   feedFor,
   loadShortsState,
+  markShortSeen,
   saveShortsState,
+  type ShortsState,
   subjectGradient,
   type Short,
 } from "@/lib/shorts";
@@ -40,7 +42,7 @@ function Shorts() {
   const subjects = useMemo(() => (subjectKey ? subjectKey.split("|") : null), [subjectKey]);
   const [filter, setFilter] = useState<string | null>(null);
   const feed = useMemo(() => feedFor(filter ? [filter] : subjects, rigaDay()), [filter, subjects]);
-  const [state, setState] = useState(() => ({ liked: [] as string[], seen: [] as string[] }));
+  const [state, setState] = useState<ShortsState>(() => ({ liked: [], seen: [] }));
   useEffect(() => setState(loadShortsState()), []);
   const update = (fn: (s: typeof state) => typeof state) =>
     setState((s) => {
@@ -90,11 +92,7 @@ function Shorts() {
                   : [...st.liked, s.id],
               }))
             }
-            onSeen={() =>
-              update((st) =>
-                st.seen.includes(s.id) ? st : { ...st, seen: [...st.seen, s.id].slice(-500) },
-              )
-            }
+            onSeen={() => update((st) => markShortSeen(st, s.id, rigaDay()))}
           />
         ))}
         <div className="grid h-full snap-start place-items-center p-6 text-center">
