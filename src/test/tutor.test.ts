@@ -7,7 +7,7 @@ describe('AI pasniedzējs', () => {
   it('nesūta pareizo atbildi, kamēr uzdevums nav pārbaudīts', () => {
     const prompt = tutorInstructions(task, '8', false);
     expect(prompt).toContain('2x + 6 = 20');
-    expect(prompt).toContain('Skolēna pēdējā atbilde: 8');
+    expect(prompt).toContain('<skolena_atbilde>8</skolena_atbilde>');
     expect(prompt).not.toContain('Pareizā atbilde');
     expect(prompt).not.toContain(task.explanation);
   });

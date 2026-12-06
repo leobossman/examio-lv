@@ -18,9 +18,6 @@ const mk = (id: string, topic: string, subject = "Matemātika"): LearningTask =>
   type: "short",
   question: "",
   options: [],
-  answer: "",
-  explanation: "",
-  steps: [],
   points: 1,
   difficulty: 1,
 });

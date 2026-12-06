@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { botOpponent, pickRandom, type DuelResult } from './duels';
 import { eligibleTasks } from './task-access';
+import { publicName } from './league';
 import { checkAnswer, clientOptions, isAutoGraded, readableAnswer } from './answer-check';
 
 export const startDuel = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
@@ -13,12 +14,13 @@ export const startDuel = createServerFn({ method: 'POST' }).middleware([requireS
     if (rows.length < 5) throw new Error('Šim priekšmetam un līmenim vēl nav 5 automātiski vērtējamu uzdevumu.');
     const tasks = pickRandom(rows, 5);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    // another student's finished duel is replayed as a "shadow": only its score, time and a "Vārds U." name are read, never ids or answers
     const { data: shadows } = await supabaseAdmin.from('duels').select('user_id, score, seconds').eq('subject', data.subject).eq('status', 'finished').neq('user_id', context.userId).order('finished_at', { ascending: false }).limit(50);
     const shadow = shadows?.length ? pickRandom(shadows, 1)[0] : null;
     let opp: { kind: 'shadow' | 'bot'; name: string; score: number; seconds: number };
     if (shadow) {
       const { data: p } = await supabaseAdmin.from('profiles').select('display_name').eq('id', shadow.user_id).maybeSingle();
-      opp = { kind: 'shadow', name: p?.display_name?.trim().split(/\s+/)[0] || 'Skolēns', score: shadow.score ?? 0, seconds: shadow.seconds ?? 300 };
+      opp = { kind: 'shadow', name: publicName(p?.display_name), score: shadow.score ?? 0, seconds: shadow.seconds ?? 300 };
     } else opp = { kind: 'bot', name: 'Bots', ...botOpponent() };
     const ins = await supabaseAdmin.from('duels').insert({ user_id: context.userId, subject: data.subject, task_ids: tasks.map(t => t.id), opponent_kind: opp.kind, opponent_name: opp.name, opponent_score: opp.score, opponent_seconds: opp.seconds }).select('id').single();
     if (ins.error) throw new Error('Neizdevās sākt dueli.');
@@ -31,8 +33,9 @@ export const finishDuel = createServerFn({ method: 'POST' }).middleware([require
     const { data: duel } = await context.supabase.from('duels').select('task_ids, status').eq('id', data.duelId).eq('user_id', context.userId).maybeSingle();
     if (!duel || duel.status !== 'pending') throw new Error('Duelis vairs nav pieejams.');
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { data: tasks, error } = await supabaseAdmin.from('tasks').select('id, type, question, options, answer').in('id', duel.task_ids);
-    if (error) throw new Error('Neizdevās novērtēt dueli.');
+    // task_ids were fixed by startDuel from the caller's own eligible tasks; the row is read only for this caller's pending duel
+    const { data: tasks, error } = await supabaseAdmin.from('tasks').select('id, type, question, options, answer').in('id', duel.task_ids).eq('status', 'approved');
+    if (error || (tasks ?? []).length !== duel.task_ids.length) throw new Error('Neizdevās novērtēt dueli.');
     const graded = Object.fromEntries((tasks ?? []).map(t => {
       const given = data.answers[t.id] ?? '';
       const check = checkAnswer(t, given);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dailyTasks, reviewState, weakTopics } from '@/lib/plan';
 import type { Attempt, LearningTask } from '@/lib/learning';
 
-const mk = (id: string, topic: string): LearningTask => ({ id, subject: 'M', grades: [], topic, type: 'short', question: '', options: [], answer: '', explanation: '', steps: [], points: 1, difficulty: 1 });
+const mk = (id: string, topic: string): LearningTask => ({ id, subject: 'M', grades: [], topic, type: 'short', question: '', options: [], points: 1, difficulty: 1 });
 const at = (task_id: string, correct: boolean, created_at: string): Attempt => ({ task_id, correct, points_earned: correct ? 1 : 0, time_spent_sec: 0, created_at });
 describe('Mans plāns', () => {
   it('weak topic = accuracy below 60%', () => {

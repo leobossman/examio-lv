@@ -8,5 +8,15 @@ export function codeRange(code: string) {
 }
 export const TEAM_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const isTeamCode = (code: string) => /^[A-Z0-9]{6}$/.test(code);
+/** Cryptographically random and unbiased (bytes past the last full multiple of the alphabet are redrawn), so team codes cannot be predicted. */
+export function teamCode(length = 6) {
+  const n = TEAM_CODE_CHARS.length;
+  const limit = 256 - (256 % n);
+  let out = "";
+  while (out.length < length)
+    for (const b of crypto.getRandomValues(new Uint8Array(length * 2)))
+      if (b < limit && out.length < length) out += TEAM_CODE_CHARS[b % n];
+  return out;
+}
 export const MAX_FRIENDS = 100;
 export const MAX_TEAM = 30;

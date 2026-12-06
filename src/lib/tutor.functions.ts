@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { eligibleTask } from './task-access';
+import { eligibleTask, withSolutions } from './task-access';
 import { TUTOR_DAILY_LIMIT, TUTOR_HISTORY, TUTOR_LIMIT_MESSAGE, TUTOR_MAX_CHARS, tutorInstructions } from './tutor';
 
 export type TutorReply = { ok: true; text: string; left: number } | { ok: false; message: string };
@@ -13,13 +13,14 @@ export const askTutor = createServerFn({ method: 'POST' }).middleware([requireSu
     task: z.object({ id: z.string().min(1), answer: z.string().max(TUTOR_MAX_CHARS), checked: z.boolean() }).optional(),
   }))
   .handler(async ({ data, context }): Promise<TutorReply> => {
-    const task = data.task ? await eligibleTask(context, data.task.id) : null;
+    const visible = data.task ? await eligibleTask(context, data.task.id) : null;
     // the correct answer reaches the model only when a saved attempt proves the student has checked this task
     let checked = false;
-    if (task && data.task?.checked) {
-      const { count } = await context.supabase.from('attempts').select('id', { count: 'exact', head: true }).eq('user_id', context.userId).eq('task_id', task.id);
+    if (visible && data.task?.checked) {
+      const { count } = await context.supabase.from('attempts').select('id', { count: 'exact', head: true }).eq('user_id', context.userId).eq('task_id', visible.id);
       checked = (count ?? 0) > 0;
     }
+    const task = visible ? (checked ? (await withSolutions([visible]))[0] ?? null : { ...visible, answer: '', explanation: '' }) : null;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const used = await supabaseAdmin.rpc('use_tutor_message', { p_user_id: context.userId, p_limit: TUTOR_DAILY_LIMIT });
     if (used.error) { console.error(used.error.message); return { ok: false, message: 'Neizdevās sazināties ar AI pasniedzēju. Mēģini vēlreiz.' }; }

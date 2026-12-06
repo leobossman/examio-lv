@@ -1,6 +1,10 @@
-export type LearningTask = { id: string; subject: string; grades: string[]; topic: string; type: string; question: string; options: unknown; answer: string; explanation: string; steps: unknown; points: number; difficulty: number; level?: string | null; exam_part?: number | null };
+/** A task as the browser gets it: never the answer, explanation or steps (those come back with AttemptResult). */
+export type LearningTask = { id: string; subject: string; grades: string[]; topic: string; type: string; question: string; options: unknown; points: number; difficulty: number; level?: string | null; exam_part?: number | null };
 export type Attempt = { task_id: string; correct: boolean; points_earned: number; time_spent_sec: number; created_at: string };
-export type AttemptResult = { id: string; correct: boolean; pointsEarned: number; xpEarned: number };
+/** The solution, sent only after the server has graded an answer. answer is raw (for TaskInput), readable is for people. */
+export type TaskSolution = { answer: string; readable: string; explanation: string; steps: string[] };
+/** practice: the task was already solved, so nothing was saved and no XP was given. feedback: the AI grader's note on an open answer. */
+export type AttemptResult = { id: string; correct: boolean; pointsEarned: number; xpEarned: number; solution?: TaskSolution; feedback?: string | undefined; practice?: boolean };
 export const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 export const remainingTasks = (tasks: LearningTask[], attempts: Attempt[]) => {
   const solved = new Set(attempts.filter(a => a.correct).map(a => a.task_id));

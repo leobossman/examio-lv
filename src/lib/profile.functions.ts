@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { eligibleTasks } from './task-access';
+import { eligibleTasks, withSolutions } from './task-access';
 import { diagnosticDifficulty, diagnosticSubjects, examSelections, validSelection, matchesExam, DIAGNOSTIC_SIZE } from './task-scope';
 import type { Json } from '@/integrations/supabase/types';
 
@@ -51,7 +51,8 @@ export const finishDiagnostic = createServerFn({ method: 'POST' }).middleware([r
     const { profile, tasks } = await eligibleTasks(context);
     const questions = run.task_ids.map(id => tasks.find(t => t.id === id));
     if (profile.onboarded || profile.grade !== run.grade || questions.some(t => !t || t.level !== run.level || t.subject !== run.subject || !matchesExam(t, profile))) throw new Error('Eksāmenu izvēle ir mainījusies. Sāc diagnostiku vēlreiz.');
-    const correct = questions.filter(t => t && checkAnswer(t, data.answers[t.id] ?? '').correct).length;
+    const graded = await withSolutions(questions.filter((t): t is NonNullable<typeof t> => !!t));
+    const correct = graded.filter(t => checkAnswer(t, data.answers[t.id] ?? '').correct).length;
     const score = correct * 10;
     const difficulty = diagnosticDifficulty(score);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');

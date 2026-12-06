@@ -18,7 +18,9 @@ export const checkAdmin = createServerFn({ method: 'POST' }).middleware([require
 
 export const listDrafts = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   await assertAdmin(context);
-  const { data, error } = await context.supabase.from('tasks').select('*').or('status.eq.draft,level.is.null,exam_part.is.null').order('created_at', { ascending: false }).limit(500);
+  // answer, explanation and steps are not readable by the signed-in role, so drafts are read with the service client after the admin check
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { data, error } = await supabaseAdmin.from('tasks').select('*').or('status.eq.draft,level.is.null,exam_part.is.null').order('created_at', { ascending: false }).limit(500);
   if (error) throw new Error('Neizdevās ielādēt melnrakstus.');
   return data ?? [];
 });

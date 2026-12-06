@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { gradeSimulator, pickParts } from './simulator';
 import { clientOptions } from './answer-check';
-import { eligibleTasks } from './task-access';
+import { eligibleTasks, withSolutions } from './task-access';
 import { examSelections } from './task-scope';
 import { taskLevelFor } from './exam-catalog';
 
@@ -26,7 +26,7 @@ export const submitSimulator = createServerFn({ method: 'POST' }).middleware([re
     const ids = data.parts.flat().map(a => a.taskId);
     const tasks = available.filter(t => ids.includes(t.id) && t.subject === data.subject && t.level === taskLevelFor(profile.grade ?? '', data.level));
     if (!ids.length || new Set(ids).size !== ids.length || tasks.length !== ids.length || data.parts.some((part, i) => part.some(a => tasks.find(t => t.id === a.taskId)?.exam_part !== i + 1))) throw new Error('Eksāmena uzdevumi neatbilst profilam vai CE daļai.');
-    const r = gradeSimulator(data.parts, tasks ?? []);
+    const r = gradeSimulator(data.parts, await withSolutions(tasks));
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const ins = await supabaseAdmin.from('simulator_sessions').insert({ user_id: context.userId, subject: data.subject, level: data.level, score: r.score, part_scores: r.partScores, part_seconds: data.seconds, mistakes: r.mistakes }).select('id, created_at').single();
     if (ins.error) throw new Error('Neizdevās saglabāt rezultātu.');

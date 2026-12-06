@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { leaderboardVisible, remainingTasks, summarize, weeklyXp, type Attempt, type LearningTask } from '@/lib/learning';
 
-const tasks: LearningTask[] = [{ id: 'm1', subject: 'Matemātika', grades: ['12. klase'], topic: 'Trigonometrija', type: 'short', question: '', options: [], answer: '1', explanation: '', steps: [], points: 2, difficulty: 2 }];
+const tasks: LearningTask[] = [{ id: 'm1', subject: 'Matemātika', grades: ['12. klase'], topic: 'Trigonometrija', type: 'short', question: '', options: [], points: 2, difficulty: 2 }];
 const attempt: Attempt = { task_id: 'm1', correct: true, points_earned: 2, time_spent_sec: 120, created_at: '2026-11-09T12:00:00Z' };
 describe('Real learning data', () => {
   it('counts 10 XP per task solved since Monday and ignores earlier or wrong attempts', () => {

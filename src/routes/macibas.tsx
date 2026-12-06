@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { catalogFor } from "@/lib/exam-catalog";
 import { saveAttempt, explainTask } from "@/lib/learning.functions";
-import { strings, type LearningTask, type AttemptResult } from "@/lib/learning";
+import type { LearningTask, AttemptResult } from "@/lib/learning";
+import { OPEN_ANSWER_MAX_CHARS } from "@/lib/open-grading";
 import { learningQuery } from "@/lib/learning-query";
 import { useSuspenseQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -16,7 +17,7 @@ import { Essays } from "@/components/EssayWriter";
 import { flashcardsQuery } from "@/lib/study-queries";
 import { FocusTimer } from "@/components/HeaderTools";
 import { examSelections } from "@/lib/task-scope";
-import { checkAnswer, earnedPoints, isComplete, readableAnswer } from "@/lib/answer-check";
+import { isComplete, readableAnswer } from "@/lib/answer-check";
 import { TaskInput } from "@/components/TaskInput";
 import { openTutor } from "@/lib/tutor-store";
 import { Cover, DrawCheck, Squares, TaskSheet } from "@/components/exam-ui";
@@ -192,24 +193,16 @@ function Session({ subject, topic, tasks, practice, onClose, onAgain }: { subjec
 
 function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: number; subject: string; practice: boolean; onNext: (r: AttemptResult | null) => void }) {
   const [val, setVal] = useState("");
-  const [reveal, setReveal] = useState(false);
-  const [selfPoints, setSelfPoints] = useState(0);
   const [started] = useState(() => Date.now());
   const [result, setResult] = useState<AttemptResult | null>(null);
   const client = useQueryClient();
   const submit = useServerFn(saveAttempt);
-  const save = useMutation({ mutationFn: submit, onSuccess: (r) => { setResult(r); client.invalidateQueries({ queryKey: ["learning"] }); } });
+  // the server grades (open answers by the AI) and sends the solution back; already solved tasks are graded as practice without XP
+  const save = useMutation({ mutationFn: submit, onSuccess: (r) => { setResult(r); if (!r.practice) client.invalidateQueries({ queryKey: ["learning"] }); } });
   const explain = useMutation({ mutationFn: useServerFn(explainTask) });
-  const send = () => {
-    if (practice) {
-      const check = checkAnswer(t, val);
-      const correct = t.type === "open" ? selfPoints === t.points : check.correct;
-      setResult({ id: "", correct, pointsEarned: t.type === "open" ? selfPoints : earnedPoints(t, check), xpEarned: 0 });
-      return;
-    }
-    save.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.round((Date.now() - started) / 1000)), ...(t.type === "open" ? { selfPoints } : {}) } });
-  };
+  const send = () => save.mutate({ data: { taskId: t.id, answer: val, seconds: Math.min(10800, Math.round((Date.now() - started) / 1000)) } });
   const ok = result?.correct;
+  const sol = result?.solution;
   const askAi = () => openTutor({ id: t.id, subject: t.subject, topic: t.topic, question: t.question, answer: readableAnswer(t, val), checked: !!result });
   return (
     <>
@@ -217,19 +210,10 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
         <div className="mx-auto w-full max-w-2xl px-4 pb-72 pt-4">
           <TaskSheet className="page-turn" n={n} points={t.points} part={t.exam_part} extra={subject} type={t.type}>
             {t.type !== "cloze" && <p className="mt-3 whitespace-pre-line text-lg font-medium leading-relaxed">{t.question}</p>}
-            {t.type !== "open" && <TaskInput className="mt-5" autoFocus task={t} value={val} onChange={setVal} disabled={!!result || save.isPending} solution={result ? t.answer : null} />}
-            {t.type === "open" && <textarea aria-label="Risinājums" value={val} disabled={reveal} onChange={(e) => setVal(e.target.value)} rows={6} placeholder="Pieraksti risinājumu…"
+            {t.type !== "open" && <TaskInput className="mt-5" autoFocus preshuffled task={t} value={val} onChange={setVal} disabled={!!result || save.isPending} solution={sol?.answer ?? null} />}
+            {t.type === "open" && <textarea aria-label="Risinājums" value={val} disabled={!!result || save.isPending} onChange={(e) => setVal(e.target.value)} rows={6} maxLength={OPEN_ANSWER_MAX_CHARS} placeholder="Pieraksti risinājumu…"
               className="mt-5 w-full resize-none rounded-md border bg-card p-3 outline-hidden focus:border-foreground" />}
           </TaskSheet>
-          {reveal && !result && <div className="card-surface mt-4 p-4 text-sm">
-            <p>{t.explanation}</p>
-            {strings(t.steps).length > 0 && <ol className="mt-2 list-decimal space-y-1 pl-5">{strings(t.steps).map((s) => <li key={s}>{s}</li>)}</ol>}
-            {t.answer && <p className="mt-2 font-semibold">Atbilde: {t.answer}</p>}
-            <label className="mt-3 flex items-center gap-2">Pašnovērtējums:
-              <select aria-label="Pašnovērtējums" value={selfPoints} onChange={(e) => setSelfPoints(Number(e.target.value))} className="rounded-lg border bg-background p-2">
-                {Array.from({ length: t.points + 1 }, (_, k) => <option key={k} value={k}>{k}/{t.points} p.</option>)}
-              </select></label>
-          </div>}
         </div>
       </div>
       {!result ? (
@@ -238,9 +222,8 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
             {save.isError && <p role="alert" className="mb-2 text-sm text-destructive">{save.error.message}</p>}
             <div className="flex gap-3">
               <Button variant="outline" size="lg" className="h-12 shrink-0 rounded-md px-4 text-base" onClick={askAi}><Bot /> Jautāt AI</Button>
-              <Button variant="cta" size="lg" className="h-12 min-w-0 flex-1 rounded-md text-base" disabled={!isComplete(t, val) || save.isPending}
-                onClick={() => t.type === "open" && !reveal ? setReveal(true) : send()}>
-                {save.isPending ? "Saglabā…" : t.type === "open" && !reveal ? "Rādīt risinājumu" : "Pārbaudīt"}
+              <Button variant="cta" size="lg" className="h-12 min-w-0 flex-1 rounded-md text-base" disabled={!isComplete(t, val) || save.isPending} onClick={send}>
+                {save.isPending ? (t.type === "open" ? "AI vērtē…" : "Pārbauda…") : t.type === "open" ? "Iesniegt vērtēšanai" : "Pārbaudīt"}
               </Button>
             </div>
           </div>
@@ -252,9 +235,11 @@ function SessionTask({ t, n, subject, practice, onNext }: { t: LearningTask; n: 
             <div className={`flex items-center gap-2 text-lg font-bold ${ok ? "text-success" : "text-destructive"}`}>
               {ok ? <DrawCheck /> : <X />} {ok ? (result.xpEarned ? `Pareizi! +${result.xpEarned} XP` : "Pareizi!") : t.type === "open" ? `${result.pointsEarned}/${t.points} p.` : result.pointsEarned ? `Daļēji pareizi · ${result.pointsEarned}/${t.points} p.` : "Nepareizi"}
             </div>
-            {!ok && t.type !== "open" && <p className="mt-1 text-sm">Pareizā atbilde: <b>{readableAnswer(t, t.answer)}</b></p>}
-            <p className="mt-3 text-sm">{t.explanation}</p>
-            {t.type !== "open" && strings(t.steps).length > 0 && <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{strings(t.steps).map((s) => <li key={s}>{s}</li>)}</ol>}
+            {result.feedback && <p className="mt-2 text-sm"><b>AI vērtējums:</b> {result.feedback}</p>}
+            {sol && !ok && t.type !== "open" && <p className="mt-1 text-sm">Pareizā atbilde: <b>{sol.readable}</b></p>}
+            {sol && <p className="mt-3 text-sm">{sol.explanation}</p>}
+            {sol && sol.steps.length > 0 && <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{sol.steps.map((s) => <li key={s}>{s}</li>)}</ol>}
+            {sol && t.type === "open" && sol.answer && <p className="mt-2 whitespace-pre-line text-sm"><b>Paraugrisinājums:</b> {sol.answer}</p>}
             {!ok && <Button variant="outline" size="sm" className="mr-2 mt-3 rounded-md" disabled={explain.isPending} onClick={() => explain.mutate({ data: { taskId: t.id, answer: readableAnswer(t, val) } })}>
               <Sparkles /> {explain.isPending ? "Domā…" : "Paskaidro vēlreiz"}</Button>}
             <Button variant="outline" size="sm" className="mt-3 rounded-md" onClick={askAi}><Bot /> Jautāt AI</Button>

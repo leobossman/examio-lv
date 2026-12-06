@@ -9,7 +9,7 @@ import {
   isTeamCode,
   MAX_FRIENDS,
   MAX_TEAM,
-  TEAM_CODE_CHARS,
+  teamCode,
 } from "./social";
 import { weeklyXpByUser } from "./weekly-xp.server";
 
@@ -205,12 +205,6 @@ export const removeFriend = createServerFn({ method: "POST" })
     if (error) throw new Error("Neizdevās noņemt draugu.");
     return { ok: true };
   });
-
-const teamCode = () =>
-  Array.from(
-    { length: 6 },
-    () => TEAM_CODE_CHARS[Math.floor(Math.random() * TEAM_CODE_CHARS.length)],
-  ).join("");
 
 export const createTeam = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

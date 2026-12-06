@@ -289,7 +289,7 @@ function Host({
     const list = [...answers.current].map(([player, a]) => ({ player, answer: a.answer }));
     let solution = "";
     try {
-      const r = await check({ data: { taskId: s.task.id, answers: list } });
+      const r = await check({ data: { taskId: s.task.id, ticket: s.task.ticket, answers: list } });
       solution = r.solution;
       const total = secondsFor(s.task.type) * 1000;
       for (const p of players) {
